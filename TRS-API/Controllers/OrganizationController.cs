@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TRS_API.Authorization;
 using TRS_API.Extensions;
 using TRS_Lib.Dtos;
 using TRS_Lib.Models;
@@ -16,6 +17,32 @@ public class OrganizationController(
     IOrganizationRepository organizationRepository,
     IUserRepository userRepository) : ControllerBase
 {
+    /// <summary>Lists the organizations the logged in user is a member of.</summary>
+    /// <remarks>Only approved memberships, of any member type; pending requests are not included.</remarks>
+    /// <response code="200">The organizations, sorted by name.</response>
+    [HttpGet]
+    [ProducesResponseType<List<OrganizationDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ListMine(CancellationToken cancellationToken)
+    {
+        if (User.GetUserId() is not { } userId)
+        {
+            return Unauthorized();
+        }
+
+        return Ok(await organizationRepository.ListForMemberAsync(userId, cancellationToken));
+    }
+
+    /// <summary>Lists all organizations.</summary>
+    /// <remarks>Admins only, e.g. for the backoffice.</remarks>
+    /// <response code="200">The organizations, sorted by name.</response>
+    [HttpGet("all")]
+    [Authorize(Policy = Policies.Admin)]
+    [ProducesResponseType<List<OrganizationDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> List(CancellationToken cancellationToken)
+    {
+        return Ok(await organizationRepository.ListAsync(cancellationToken));
+    }
+
     /// <summary>Creates an organization.</summary>
     /// <remarks>The logged in user becomes the organization's owner, already approved.</remarks>
     /// <response code="201">The organization was created.</response>

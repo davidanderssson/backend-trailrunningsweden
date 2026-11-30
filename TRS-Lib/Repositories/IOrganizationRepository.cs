@@ -8,6 +8,10 @@ public interface IOrganizationRepository
     // Creates the organization with the given user as its approved owner
     Task<Organization> CreateAsync(Organization organization, int ownerUserId, CancellationToken cancellationToken = default);
     Task<Organization?> FindAsync(int id, CancellationToken cancellationToken = default);
+    // Sorted by name in Swedish order
+    Task<List<OrganizationDto>> ListAsync(CancellationToken cancellationToken = default);
+    // The organizations the user is an approved member of, sorted by name in Swedish order
+    Task<List<OrganizationDto>> ListForMemberAsync(int userId, CancellationToken cancellationToken = default);
 
     Task<OrganizationMember?> FindMemberAsync(int organizationId, int userId, CancellationToken cancellationToken = default);
     Task<OrganizationMemberDto?> FindMemberDtoAsync(int organizationId, int userId, CancellationToken cancellationToken = default);

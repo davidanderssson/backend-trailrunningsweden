@@ -250,3 +250,17 @@ Authorization: Bearer {{AccessToken}}
 DELETE {{TRS_API_HostAddress}}/favourite/1
 X-API-KEY: {{ApiKey}}
 Authorization: Bearer {{AccessToken}}
+
+###
+
+# The logged in user's organizations
+GET {{TRS_API_HostAddress}}/organization
+X-API-KEY: {{ApiKey}}
+Authorization: Bearer {{AccessToken}}
+
+###
+
+# Every organization, admins only
+GET {{TRS_API_HostAddress}}/organization/all
+X-API-KEY: {{ApiKey}}
+Authorization: Bearer {{AccessToken}}

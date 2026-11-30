@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using TRS_Lib.Data;
 using TRS_Lib.Dtos;
@@ -7,6 +8,9 @@ namespace TRS_Lib.Repositories;
 
 public class OrganizationRepository(TrsDbContext db) : IOrganizationRepository
 {
+    // The database's collation doesn't sort Å, Ä and Ö the Swedish way, so lists are sorted here
+    private static readonly StringComparer SwedishOrder = StringComparer.Create(CultureInfo.GetCultureInfo("sv-SE"), ignoreCase: true);
+
     public async Task<Organization> CreateAsync(Organization organization, int ownerUserId, CancellationToken cancellationToken = default)
     {
         // Adding the membership through the navigation saves both rows in one SaveChanges, so either both or neither exist
@@ -25,6 +29,21 @@ public class OrganizationRepository(TrsDbContext db) : IOrganizationRepository
     public Task<Organization?> FindAsync(int id, CancellationToken cancellationToken = default)
     {
         return db.Organizations.AsNoTracking().FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
+    }
+
+    public async Task<List<OrganizationDto>> ListAsync(CancellationToken cancellationToken = default)
+    {
+        var organizations = await db.Organizations.Select(o => new OrganizationDto { Id = o.Id, Name = o.Name }).ToListAsync(cancellationToken);
+        return organizations.OrderBy(o => o.Name, SwedishOrder).ToList();
+    }
+
+    public async Task<List<OrganizationDto>> ListForMemberAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        var organizations = await db.OrganizationMembers
+            .Where(m => m.UserId == userId && m.Status == MembershipStatus.Approved)
+            .Select(m => new OrganizationDto { Id = m.Organization!.Id, Name = m.Organization.Name })
+            .ToListAsync(cancellationToken);
+        return organizations.OrderBy(o => o.Name, SwedishOrder).ToList();
     }
 
     public Task<OrganizationMember?> FindMemberAsync(int organizationId, int userId, CancellationToken cancellationToken = default)
