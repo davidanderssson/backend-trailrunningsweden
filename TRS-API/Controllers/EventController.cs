@@ -1,0 +1,275 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using TRS_API.Extensions;
+using TRS_Lib.Dtos;
+using TRS_Lib.Models;
+using TRS_Lib.Repositories;
+
+namespace TRS_API.Controllers;
+
+// Reading needs only the API key. Approved members of the organization (or admins) can create and update
+// its events; only its owners (or admins) can delete them.
+[ApiController]
+[Route("[controller]")]
+[Produces("application/json")]
+[Tags("Events")]
+public class EventController(
+    IEventRepository events,
+    IOrganizationRepository organizations,
+    IUserRepository users) : ControllerBase
+{
+    // Year and month filters follow Swedish local time, so an event at 00:30 on 1 June counts as June
+    private static readonly TimeZoneInfo SwedishTime = TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
+
+    /// <summary>Lists events, sorted by start time.</summary>
+    /// <remarks>
+    /// All filters are optional and can be combined. Year and month select events that take place, fully or partly,
+    /// in that year or month (Swedish time); a month needs a year.
+    /// </remarks>
+    /// <param name="organizationId">Only events arranged by this organization.</param>
+    /// <param name="year">Only events in this year.</param>
+    /// <param name="month">Only events in this month (1-12) of the given year.</param>
+    /// <param name="countryId">Only events in this country.</param>
+    /// <param name="provinceId">Only events in this province.</param>
+    /// <param name="municipalityId">Only events in this municipality.</param>
+    /// <param name="eventType">Only events of this type, e.g. "Race".</param>
+    /// <response code="200">The events.</response>
+    /// <response code="400">The filters are invalid, e.g. a month without a year.</response>
+    [HttpGet]
+    [ProducesResponseType<List<EventDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> List(
+        [FromQuery] int? organizationId,
+        [FromQuery] int? year,
+        [FromQuery] int? month,
+        [FromQuery] int? countryId,
+        [FromQuery] int? provinceId,
+        [FromQuery] int? municipalityId,
+        [FromQuery] EventType? eventType,
+        CancellationToken cancellationToken)
+    {
+        if (month is not null && year is null)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "A month filter needs a year.");
+        }
+        if (year is < 2000 or > 2100)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "The year must be between 2000 and 2100.");
+        }
+        if (month is < 1 or > 12)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "The month must be between 1 and 12.");
+        }
+
+        DateTimeOffset? from = null, to = null;
+        if (year is not null)
+        {
+            var start = new DateTime(year.Value, month ?? 1, 1);
+            var end = month is null ? start.AddYears(1) : start.AddMonths(1);
+            from = ToSwedishTime(start);
+            to = ToSwedishTime(end);
+        }
+
+        var filter = new EventFilter(organizationId, from, to, countryId, provinceId, municipalityId, eventType);
+        return Ok(await events.ListAsync(filter, cancellationToken));
+    }
+
+    /// <summary>Gets an event.</summary>
+    /// <param name="id">The event's id.</param>
+    /// <response code="200">The event.</response>
+    /// <response code="404">The event does not exist.</response>
+    [HttpGet("{id:int}")]
+    [ProducesResponseType<EventDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Get(int id, CancellationToken cancellationToken)
+    {
+        var found = await events.FindAsync(id, cancellationToken);
+        return found is null ? NotFound() : Ok(found);
+    }
+
+    /// <summary>Gets an event by its slug.</summary>
+    /// <param name="slug">The event's slug.</param>
+    /// <response code="200">The event.</response>
+    /// <response code="404">No event has that slug.</response>
+    [HttpGet("slug/{slug}")]
+    [ProducesResponseType<EventDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetBySlug(string slug, CancellationToken cancellationToken)
+    {
+        var found = await events.FindBySlugAsync(slug, cancellationToken);
+        return found is null ? NotFound() : Ok(found);
+    }
+
+    /// <summary>Creates a race.</summary>
+    /// <remarks>
+    /// The logged in user must be an approved member of the organization, or an admin.
+    /// The country and province are filled in from the most specific location given.
+    /// </remarks>
+    /// <response code="201">The race was created.</response>
+    /// <response code="400">The request body is invalid, the organization does not exist, or the location is invalid.</response>
+    /// <response code="403">The logged in user is not an approved member of the organization, nor an admin.</response>
+    /// <response code="409">Another event already has that slug.</response>
+    [HttpPost("races")]
+    [Authorize]
+    [Consumes("application/json")]
+    [ProducesResponseType<EventDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CreateRace(RaceInputDto dto, CancellationToken cancellationToken)
+    {
+        if (User.GetUserId() is not { } userId)
+        {
+            return Unauthorized();
+        }
+
+        if (await organizations.FindAsync(dto.OrganizationId, cancellationToken) is null)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"Organization {dto.OrganizationId} does not exist.");
+        }
+
+        if (!await CanEditAsync(dto.OrganizationId, userId, cancellationToken))
+        {
+            return Forbid();
+        }
+
+        var location = await events.ResolveLocationAsync(dto.CountryId, dto.ProvinceId, dto.MunicipalityId, cancellationToken);
+        if (location.Error is not null)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: location.Error);
+        }
+
+        try
+        {
+            var race = await events.CreateRaceAsync(dto, location, cancellationToken);
+            return CreatedAtAction(nameof(Get), new { id = race.Id }, race);
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        {
+            return Problem(statusCode: StatusCodes.Status409Conflict, title: "Another event already has that slug.");
+        }
+    }
+
+    /// <summary>Updates a race.</summary>
+    /// <remarks>
+    /// The logged in user must be an approved member of the race's organization, or an admin. Moving the race to
+    /// another organization also requires being an approved member of that one.
+    /// </remarks>
+    /// <param name="id">The race's id.</param>
+    /// <response code="200">The updated race.</response>
+    /// <response code="400">The request body is invalid, the organization does not exist, or the location is invalid.</response>
+    /// <response code="403">The logged in user may not edit the race, or may not move it to that organization.</response>
+    /// <response code="404">No race has that id.</response>
+    /// <response code="409">Another event already has that slug.</response>
+    [HttpPut("races/{id:int}")]
+    [Authorize]
+    [Consumes("application/json")]
+    [ProducesResponseType<EventDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> UpdateRace(int id, RaceInputDto dto, CancellationToken cancellationToken)
+    {
+        if (User.GetUserId() is not { } userId)
+        {
+            return Unauthorized();
+        }
+
+        var existing = await events.FindAsync(id, cancellationToken);
+        if (existing is not { EventType: EventType.Race })
+        {
+            return NotFound();
+        }
+
+        if (!await CanEditAsync(existing.OrganizationId, userId, cancellationToken))
+        {
+            return Forbid();
+        }
+
+        if (dto.OrganizationId != existing.OrganizationId)
+        {
+            if (await organizations.FindAsync(dto.OrganizationId, cancellationToken) is null)
+            {
+                return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"Organization {dto.OrganizationId} does not exist.");
+            }
+            if (!await CanEditAsync(dto.OrganizationId, userId, cancellationToken))
+            {
+                return Forbid();
+            }
+        }
+
+        var location = await events.ResolveLocationAsync(dto.CountryId, dto.ProvinceId, dto.MunicipalityId, cancellationToken);
+        if (location.Error is not null)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: location.Error);
+        }
+
+        try
+        {
+            if (!await events.UpdateRaceAsync(id, dto, location, cancellationToken))
+            {
+                return NotFound();
+            }
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        {
+            return Problem(statusCode: StatusCodes.Status409Conflict, title: "Another event already has that slug.");
+        }
+
+        return Ok(await events.FindAsync(id, cancellationToken));
+    }
+
+    /// <summary>Deletes an event.</summary>
+    /// <remarks>The logged in user must be an approved owner of the event's organization, or an admin.</remarks>
+    /// <param name="id">The event's id.</param>
+    /// <response code="204">The event was deleted.</response>
+    /// <response code="403">The logged in user is not an owner of the organization, nor an admin.</response>
+    /// <response code="404">The event does not exist.</response>
+    [HttpDelete("{id:int}")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        if (User.GetUserId() is not { } userId)
+        {
+            return Unauthorized();
+        }
+
+        if (await events.FindOrganizationIdAsync(id, cancellationToken) is not { } organizationId)
+        {
+            return NotFound();
+        }
+
+        if (!await IsAdminAsync(userId, cancellationToken))
+        {
+            var member = await organizations.FindMemberAsync(organizationId, userId, cancellationToken);
+            if (member is not { Status: MembershipStatus.Approved, MemberType: MemberType.Owner })
+            {
+                return Forbid();
+            }
+        }
+
+        return await events.DeleteAsync(id, cancellationToken) ? NoContent() : NotFound();
+    }
+
+    // Approved members of any type, or admins
+    private async Task<bool> CanEditAsync(int organizationId, int userId, CancellationToken cancellationToken)
+    {
+        var member = await organizations.FindMemberAsync(organizationId, userId, cancellationToken);
+        return member is { Status: MembershipStatus.Approved } || await IsAdminAsync(userId, cancellationToken);
+    }
+
+    private async Task<bool> IsAdminAsync(int userId, CancellationToken cancellationToken)
+    {
+        return await users.FindAsync(userId, cancellationToken) is { Admin: true };
+    }
+
+    private static DateTimeOffset ToSwedishTime(DateTime localTime)
+    {
+        return new DateTimeOffset(localTime, SwedishTime.GetUtcOffset(localTime)).ToUniversalTime();
+    }
+}

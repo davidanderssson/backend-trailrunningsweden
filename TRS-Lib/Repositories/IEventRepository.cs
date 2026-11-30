@@ -1,0 +1,33 @@
+using TRS_Lib.Dtos;
+using TRS_Lib.Models;
+
+namespace TRS_Lib.Repositories;
+
+// All filters are optional. From/To select events that overlap the period [From, To).
+public record EventFilter(
+    int? OrganizationId = null,
+    DateTimeOffset? From = null,
+    DateTimeOffset? To = null,
+    int? CountryId = null,
+    int? ProvinceId = null,
+    int? MunicipalityId = null,
+    EventType? EventType = null);
+
+// A checked location: the levels above the most specific one are filled in, or Error says what is wrong
+public record EventLocation(int? CountryId, int? ProvinceId, int? MunicipalityId, string? Error = null);
+
+public interface IEventRepository
+{
+    Task<List<EventDto>> ListAsync(EventFilter filter, CancellationToken cancellationToken = default);
+    Task<EventDto?> FindAsync(int id, CancellationToken cancellationToken = default);
+    Task<EventDto?> FindBySlugAsync(string slug, CancellationToken cancellationToken = default);
+    // The event's organization id, or null if there is no such event
+    Task<int?> FindOrganizationIdAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<EventLocation> ResolveLocationAsync(int? countryId, int? provinceId, int? municipalityId, CancellationToken cancellationToken = default);
+
+    Task<EventDto> CreateRaceAsync(RaceInputDto input, EventLocation location, CancellationToken cancellationToken = default);
+    // Returns false if there is no race with that id
+    Task<bool> UpdateRaceAsync(int id, RaceInputDto input, EventLocation location, CancellationToken cancellationToken = default);
+    Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
+}

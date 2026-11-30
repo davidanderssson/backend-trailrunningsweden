@@ -11,6 +11,10 @@ COPY . .
 RUN dotnet publish TRS-API/TRS-API.csproj -c Release -o /app/publish --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+# Time zone data, so the event month filter can use Swedish time (Europe/Stockholm)
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tzdata \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app/publish .
 

@@ -6,7 +6,8 @@ namespace TRS_Lib.Repositories;
 // Create and update return null when the referenced parent (country or province) does not exist.
 public interface IGeographyRepository
 {
-    Task<List<CountryDto>> ListCountriesAsync(CancellationToken cancellationToken = default);
+    // Only countries with Display = true, unless includeHidden is set
+    Task<List<CountryDto>> ListCountriesAsync(bool includeHidden, CancellationToken cancellationToken = default);
     Task<CountryDto?> FindCountryAsync(int id, CancellationToken cancellationToken = default);
     Task<CountryDto> CreateCountryAsync(CountryInputDto input, CancellationToken cancellationToken = default);
     Task<CountryDto?> UpdateCountryAsync(int id, CountryInputDto input, CancellationToken cancellationToken = default);

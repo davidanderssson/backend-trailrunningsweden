@@ -11,25 +11,26 @@ public class GeographyRepository(TrsDbContext db) : IGeographyRepository
     // The database's collation doesn't sort Å, Ä and Ö the Swedish way, so lists are sorted here
     private static readonly StringComparer SwedishOrder = StringComparer.Create(CultureInfo.GetCultureInfo("sv-SE"), ignoreCase: true);
 
-    public async Task<List<CountryDto>> ListCountriesAsync(CancellationToken cancellationToken = default)
+    public async Task<List<CountryDto>> ListCountriesAsync(bool includeHidden, CancellationToken cancellationToken = default)
     {
-        var countries = await db.Countries.Select(c => new CountryDto { Id = c.Id, Name = c.Name }).ToListAsync(cancellationToken);
+        var query = includeHidden ? db.Countries : db.Countries.Where(c => c.Display);
+        var countries = await query.Select(c => new CountryDto { Id = c.Id, Name = c.Name, Display = c.Display }).ToListAsync(cancellationToken);
         return countries.OrderBy(c => c.Name, SwedishOrder).ToList();
     }
 
     public Task<CountryDto?> FindCountryAsync(int id, CancellationToken cancellationToken = default)
     {
         return db.Countries.Where(c => c.Id == id)
-            .Select(c => new CountryDto { Id = c.Id, Name = c.Name })
+            .Select(c => new CountryDto { Id = c.Id, Name = c.Name, Display = c.Display })
             .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<CountryDto> CreateCountryAsync(CountryInputDto input, CancellationToken cancellationToken = default)
     {
-        var country = new Country { Name = input.Name };
+        var country = new Country { Name = input.Name, Display = input.Display!.Value };
         db.Countries.Add(country);
         await db.SaveChangesAsync(cancellationToken);
-        return new CountryDto { Id = country.Id, Name = country.Name };
+        return new CountryDto { Id = country.Id, Name = country.Name, Display = country.Display };
     }
 
     public async Task<CountryDto?> UpdateCountryAsync(int id, CountryInputDto input, CancellationToken cancellationToken = default)
@@ -41,8 +42,9 @@ public class GeographyRepository(TrsDbContext db) : IGeographyRepository
         }
 
         country.Name = input.Name;
+        country.Display = input.Display!.Value;
         await db.SaveChangesAsync(cancellationToken);
-        return new CountryDto { Id = country.Id, Name = country.Name };
+        return new CountryDto { Id = country.Id, Name = country.Name, Display = country.Display };
     }
 
     public async Task<bool> DeleteCountryAsync(int id, CancellationToken cancellationToken = default)

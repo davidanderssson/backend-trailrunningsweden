@@ -14,6 +14,8 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
     public DbSet<Country> Countries => Set<Country>();
     public DbSet<Province> Provinces => Set<Province>();
     public DbSet<Municipality> Municipalities => Set<Municipality>();
+    public DbSet<Event> Events => Set<Event>();
+    public DbSet<Race> Races => Set<Race>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -72,13 +74,52 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
             member.Property(m => m.MemberType).HasConversion<string>().HasMaxLength(20);
         });
 
+        // All event types share the Events table; EventType says which type a row is
+        modelBuilder.Entity<Event>(eventEntity =>
+        {
+            eventEntity.ToTable("Events", table =>
+                table.HasCheckConstraint("CK_Events_EndAt_After_StartAt", "\"EndAt\" IS NULL OR \"EndAt\" >= \"StartAt\""));
+            eventEntity.HasKey(e => e.Id);
+            eventEntity.HasDiscriminator<EventType>("EventType")
+                .HasValue<Race>(EventType.Race);
+            eventEntity.Property("EventType").HasConversion<string>().HasMaxLength(50);
+            eventEntity.Property(e => e.Name).HasMaxLength(200);
+            eventEntity.Property(e => e.Slug).HasMaxLength(200);
+            eventEntity.HasIndex(e => e.Slug).IsUnique();
+            eventEntity.HasIndex(e => e.StartAt);
+            // An organization with events can't be deleted until its events are removed
+            eventEntity.HasOne(e => e.Organization)
+                .WithMany()
+                .HasForeignKey(e => e.OrganizationId)
+                .OnDelete(DeleteBehavior.Restrict);
+            eventEntity.HasIndex(e => e.OrganizationId);
+            eventEntity.HasOne(e => e.Country)
+                .WithMany()
+                .HasForeignKey(e => e.CountryId)
+                .OnDelete(DeleteBehavior.Restrict);
+            eventEntity.HasOne(e => e.Province)
+                .WithMany()
+                .HasForeignKey(e => e.ProvinceId)
+                .OnDelete(DeleteBehavior.Restrict);
+            eventEntity.HasOne(e => e.Municipality)
+                .WithMany()
+                .HasForeignKey(e => e.MunicipalityId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Race>(race =>
+        {
+            race.Property(r => r.Distances).HasMaxLength(200);
+            race.Property(r => r.InformationLink).HasMaxLength(2048);
+        });
+
         // Geography is reference data, so deletes are restricted rather than cascading
         modelBuilder.Entity<Country>(country =>
         {
             country.HasKey(c => c.Id);
             country.Property(c => c.Name).HasMaxLength(100);
             country.HasIndex(c => c.Name).IsUnique();
-            country.HasData(SwedenSeed.Country);
+            country.HasData([SwedenSeed.Country, .. WorldCountriesSeed.GetCountries()]);
         });
 
         modelBuilder.Entity<Province>(province =>

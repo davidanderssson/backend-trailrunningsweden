@@ -7,4 +7,8 @@ public class CountryDto
 
     /// <example>Sverige</example>
     public required string Name { get; set; }
+
+    /// <summary>Whether the country is shown in the default country list.</summary>
+    /// <example>true</example>
+    public bool Display { get; set; }
 }

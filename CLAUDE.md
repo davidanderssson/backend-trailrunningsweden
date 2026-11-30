@@ -21,6 +21,10 @@
 
 ## Database
 
+- Convert `DateTimeOffset` values to UTC (`ToUniversalTime()`) before saving: Npgsql only accepts UTC for `timestamp with time zone`.
+- Event locations: when a municipality or province is set, the levels above it are filled in from it (`EventRepository.ResolveLocationAsync`), so filters on country or province also find those events.
+- Event types inherit from the abstract `Event` and share the `Events` table (table-per-hierarchy). The `EventType` column holds the `EventType` enum as text (`"Race"`, ...). A new type is a subclass, a new `EventType` value and `.HasValue<NewType>(EventType.NewType)` in `TrsDbContext`; its own columns must be nullable. It also needs its own create/update endpoints in `EventController` (like `races`), while list, get and delete work for all types.
+
 - Postgres on Railway: only ever touch the `trs-db` service in project `trailrunningsweden.se`. Never any other database.
 - On Railway the app connects using the `DATABASE_URL` variable (converted in `TRS-Lib/Data/DatabaseUrl.cs`). `ConnectionStrings:Default` takes precedence when set (locally via appsettings.Development.json). Don't ask for new Railway variables when an existing one can be used.
 - Migrations live in `TRS-Lib/Migrations`:

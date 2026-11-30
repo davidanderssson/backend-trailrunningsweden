@@ -147,7 +147,7 @@ public static class SwedenSeed
         ("Haparanda", "Norrbotten"), ("Kiruna", "Lappland")
     ];
 
-    public static Country Country => new() { Id = SwedenId, Name = "Sverige" };
+    public static Country Country => new() { Id = SwedenId, Name = "Sverige", Display = true };
 
     public static IEnumerable<Province> GetProvinces() =>
         Provinces.Select((name, index) => new Province { Id = index + 1, CountryId = SwedenId, Name = name });

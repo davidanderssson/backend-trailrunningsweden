@@ -30,6 +30,9 @@ namespace TRS_Lib.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("Display")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -46,8 +49,1251 @@ namespace TRS_Lib.Migrations
                         new
                         {
                             Id = 1,
+                            Display = true,
                             Name = "Sverige"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Display = false,
+                            Name = "Afghanistan"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Display = false,
+                            Name = "Albanien"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Display = false,
+                            Name = "Algeriet"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Display = false,
+                            Name = "Andorra"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Display = false,
+                            Name = "Angola"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Display = false,
+                            Name = "Antigua och Barbuda"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Display = false,
+                            Name = "Argentina"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Display = false,
+                            Name = "Armenien"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Display = false,
+                            Name = "Australien"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Display = false,
+                            Name = "Azerbajdzjan"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Display = false,
+                            Name = "Bahamas"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Display = false,
+                            Name = "Bahrain"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Display = false,
+                            Name = "Bangladesh"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Display = false,
+                            Name = "Barbados"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Display = false,
+                            Name = "Belarus"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Display = false,
+                            Name = "Belgien"
+                        },
+                        new
+                        {
+                            Id = 18,
+                            Display = false,
+                            Name = "Belize"
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Display = false,
+                            Name = "Benin"
+                        },
+                        new
+                        {
+                            Id = 20,
+                            Display = false,
+                            Name = "Bhutan"
+                        },
+                        new
+                        {
+                            Id = 21,
+                            Display = false,
+                            Name = "Bolivia"
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Display = false,
+                            Name = "Bosnien och Hercegovina"
+                        },
+                        new
+                        {
+                            Id = 23,
+                            Display = false,
+                            Name = "Botswana"
+                        },
+                        new
+                        {
+                            Id = 24,
+                            Display = false,
+                            Name = "Brasilien"
+                        },
+                        new
+                        {
+                            Id = 25,
+                            Display = false,
+                            Name = "Brunei"
+                        },
+                        new
+                        {
+                            Id = 26,
+                            Display = false,
+                            Name = "Bulgarien"
+                        },
+                        new
+                        {
+                            Id = 27,
+                            Display = false,
+                            Name = "Burkina Faso"
+                        },
+                        new
+                        {
+                            Id = 28,
+                            Display = false,
+                            Name = "Burundi"
+                        },
+                        new
+                        {
+                            Id = 29,
+                            Display = false,
+                            Name = "Centralafrikanska republiken"
+                        },
+                        new
+                        {
+                            Id = 30,
+                            Display = false,
+                            Name = "Chile"
+                        },
+                        new
+                        {
+                            Id = 31,
+                            Display = false,
+                            Name = "Colombia"
+                        },
+                        new
+                        {
+                            Id = 32,
+                            Display = false,
+                            Name = "Costa Rica"
+                        },
+                        new
+                        {
+                            Id = 33,
+                            Display = false,
+                            Name = "Cypern"
+                        },
+                        new
+                        {
+                            Id = 34,
+                            Display = true,
+                            Name = "Danmark"
+                        },
+                        new
+                        {
+                            Id = 35,
+                            Display = false,
+                            Name = "Djibouti"
+                        },
+                        new
+                        {
+                            Id = 36,
+                            Display = false,
+                            Name = "Dominica"
+                        },
+                        new
+                        {
+                            Id = 37,
+                            Display = false,
+                            Name = "Dominikanska republiken"
+                        },
+                        new
+                        {
+                            Id = 38,
+                            Display = false,
+                            Name = "Ecuador"
+                        },
+                        new
+                        {
+                            Id = 39,
+                            Display = false,
+                            Name = "Egypten"
+                        },
+                        new
+                        {
+                            Id = 40,
+                            Display = false,
+                            Name = "Ekvatorialguinea"
+                        },
+                        new
+                        {
+                            Id = 41,
+                            Display = false,
+                            Name = "Elfenbenskusten"
+                        },
+                        new
+                        {
+                            Id = 42,
+                            Display = false,
+                            Name = "El Salvador"
+                        },
+                        new
+                        {
+                            Id = 43,
+                            Display = false,
+                            Name = "Eritrea"
+                        },
+                        new
+                        {
+                            Id = 44,
+                            Display = false,
+                            Name = "Estland"
+                        },
+                        new
+                        {
+                            Id = 45,
+                            Display = false,
+                            Name = "Eswatini"
+                        },
+                        new
+                        {
+                            Id = 46,
+                            Display = false,
+                            Name = "Etiopien"
+                        },
+                        new
+                        {
+                            Id = 47,
+                            Display = false,
+                            Name = "Fiji"
+                        },
+                        new
+                        {
+                            Id = 48,
+                            Display = false,
+                            Name = "Filippinerna"
+                        },
+                        new
+                        {
+                            Id = 49,
+                            Display = true,
+                            Name = "Finland"
+                        },
+                        new
+                        {
+                            Id = 50,
+                            Display = false,
+                            Name = "Frankrike"
+                        },
+                        new
+                        {
+                            Id = 51,
+                            Display = false,
+                            Name = "Förenade arabemiraten"
+                        },
+                        new
+                        {
+                            Id = 52,
+                            Display = false,
+                            Name = "Gabon"
+                        },
+                        new
+                        {
+                            Id = 53,
+                            Display = false,
+                            Name = "Gambia"
+                        },
+                        new
+                        {
+                            Id = 54,
+                            Display = false,
+                            Name = "Georgien"
+                        },
+                        new
+                        {
+                            Id = 55,
+                            Display = false,
+                            Name = "Ghana"
+                        },
+                        new
+                        {
+                            Id = 56,
+                            Display = false,
+                            Name = "Grekland"
+                        },
+                        new
+                        {
+                            Id = 57,
+                            Display = false,
+                            Name = "Grenada"
+                        },
+                        new
+                        {
+                            Id = 58,
+                            Display = false,
+                            Name = "Guatemala"
+                        },
+                        new
+                        {
+                            Id = 59,
+                            Display = false,
+                            Name = "Guinea"
+                        },
+                        new
+                        {
+                            Id = 60,
+                            Display = false,
+                            Name = "Guinea-Bissau"
+                        },
+                        new
+                        {
+                            Id = 61,
+                            Display = false,
+                            Name = "Guyana"
+                        },
+                        new
+                        {
+                            Id = 62,
+                            Display = false,
+                            Name = "Haiti"
+                        },
+                        new
+                        {
+                            Id = 63,
+                            Display = false,
+                            Name = "Honduras"
+                        },
+                        new
+                        {
+                            Id = 64,
+                            Display = false,
+                            Name = "Indien"
+                        },
+                        new
+                        {
+                            Id = 65,
+                            Display = false,
+                            Name = "Indonesien"
+                        },
+                        new
+                        {
+                            Id = 66,
+                            Display = false,
+                            Name = "Irak"
+                        },
+                        new
+                        {
+                            Id = 67,
+                            Display = false,
+                            Name = "Iran"
+                        },
+                        new
+                        {
+                            Id = 68,
+                            Display = false,
+                            Name = "Irland"
+                        },
+                        new
+                        {
+                            Id = 69,
+                            Display = true,
+                            Name = "Island"
+                        },
+                        new
+                        {
+                            Id = 70,
+                            Display = false,
+                            Name = "Israel"
+                        },
+                        new
+                        {
+                            Id = 71,
+                            Display = false,
+                            Name = "Italien"
+                        },
+                        new
+                        {
+                            Id = 72,
+                            Display = false,
+                            Name = "Jamaica"
+                        },
+                        new
+                        {
+                            Id = 73,
+                            Display = false,
+                            Name = "Japan"
+                        },
+                        new
+                        {
+                            Id = 74,
+                            Display = false,
+                            Name = "Jemen"
+                        },
+                        new
+                        {
+                            Id = 75,
+                            Display = false,
+                            Name = "Jordanien"
+                        },
+                        new
+                        {
+                            Id = 76,
+                            Display = false,
+                            Name = "Kambodja"
+                        },
+                        new
+                        {
+                            Id = 77,
+                            Display = false,
+                            Name = "Kamerun"
+                        },
+                        new
+                        {
+                            Id = 78,
+                            Display = false,
+                            Name = "Kanada"
+                        },
+                        new
+                        {
+                            Id = 79,
+                            Display = false,
+                            Name = "Kap Verde"
+                        },
+                        new
+                        {
+                            Id = 80,
+                            Display = false,
+                            Name = "Kazakstan"
+                        },
+                        new
+                        {
+                            Id = 81,
+                            Display = false,
+                            Name = "Kenya"
+                        },
+                        new
+                        {
+                            Id = 82,
+                            Display = false,
+                            Name = "Kina"
+                        },
+                        new
+                        {
+                            Id = 83,
+                            Display = false,
+                            Name = "Kirgizistan"
+                        },
+                        new
+                        {
+                            Id = 84,
+                            Display = false,
+                            Name = "Kiribati"
+                        },
+                        new
+                        {
+                            Id = 85,
+                            Display = false,
+                            Name = "Komorerna"
+                        },
+                        new
+                        {
+                            Id = 86,
+                            Display = false,
+                            Name = "Kongo-Brazzaville"
+                        },
+                        new
+                        {
+                            Id = 87,
+                            Display = false,
+                            Name = "Kongo-Kinshasa"
+                        },
+                        new
+                        {
+                            Id = 88,
+                            Display = false,
+                            Name = "Kosovo"
+                        },
+                        new
+                        {
+                            Id = 89,
+                            Display = false,
+                            Name = "Kroatien"
+                        },
+                        new
+                        {
+                            Id = 90,
+                            Display = false,
+                            Name = "Kuba"
+                        },
+                        new
+                        {
+                            Id = 91,
+                            Display = false,
+                            Name = "Kuwait"
+                        },
+                        new
+                        {
+                            Id = 92,
+                            Display = false,
+                            Name = "Laos"
+                        },
+                        new
+                        {
+                            Id = 93,
+                            Display = false,
+                            Name = "Lesotho"
+                        },
+                        new
+                        {
+                            Id = 94,
+                            Display = false,
+                            Name = "Lettland"
+                        },
+                        new
+                        {
+                            Id = 95,
+                            Display = false,
+                            Name = "Libanon"
+                        },
+                        new
+                        {
+                            Id = 96,
+                            Display = false,
+                            Name = "Liberia"
+                        },
+                        new
+                        {
+                            Id = 97,
+                            Display = false,
+                            Name = "Libyen"
+                        },
+                        new
+                        {
+                            Id = 98,
+                            Display = false,
+                            Name = "Liechtenstein"
+                        },
+                        new
+                        {
+                            Id = 99,
+                            Display = false,
+                            Name = "Litauen"
+                        },
+                        new
+                        {
+                            Id = 100,
+                            Display = false,
+                            Name = "Luxemburg"
+                        },
+                        new
+                        {
+                            Id = 101,
+                            Display = false,
+                            Name = "Madagaskar"
+                        },
+                        new
+                        {
+                            Id = 102,
+                            Display = false,
+                            Name = "Malawi"
+                        },
+                        new
+                        {
+                            Id = 103,
+                            Display = false,
+                            Name = "Malaysia"
+                        },
+                        new
+                        {
+                            Id = 104,
+                            Display = false,
+                            Name = "Maldiverna"
+                        },
+                        new
+                        {
+                            Id = 105,
+                            Display = false,
+                            Name = "Mali"
+                        },
+                        new
+                        {
+                            Id = 106,
+                            Display = false,
+                            Name = "Malta"
+                        },
+                        new
+                        {
+                            Id = 107,
+                            Display = false,
+                            Name = "Marocko"
+                        },
+                        new
+                        {
+                            Id = 108,
+                            Display = false,
+                            Name = "Marshallöarna"
+                        },
+                        new
+                        {
+                            Id = 109,
+                            Display = false,
+                            Name = "Mauretanien"
+                        },
+                        new
+                        {
+                            Id = 110,
+                            Display = false,
+                            Name = "Mauritius"
+                        },
+                        new
+                        {
+                            Id = 111,
+                            Display = false,
+                            Name = "Mexiko"
+                        },
+                        new
+                        {
+                            Id = 112,
+                            Display = false,
+                            Name = "Mikronesiska federationen"
+                        },
+                        new
+                        {
+                            Id = 113,
+                            Display = false,
+                            Name = "Moçambique"
+                        },
+                        new
+                        {
+                            Id = 114,
+                            Display = false,
+                            Name = "Moldavien"
+                        },
+                        new
+                        {
+                            Id = 115,
+                            Display = false,
+                            Name = "Monaco"
+                        },
+                        new
+                        {
+                            Id = 116,
+                            Display = false,
+                            Name = "Mongoliet"
+                        },
+                        new
+                        {
+                            Id = 117,
+                            Display = false,
+                            Name = "Montenegro"
+                        },
+                        new
+                        {
+                            Id = 118,
+                            Display = false,
+                            Name = "Myanmar"
+                        },
+                        new
+                        {
+                            Id = 119,
+                            Display = false,
+                            Name = "Namibia"
+                        },
+                        new
+                        {
+                            Id = 120,
+                            Display = false,
+                            Name = "Nauru"
+                        },
+                        new
+                        {
+                            Id = 121,
+                            Display = false,
+                            Name = "Nederländerna"
+                        },
+                        new
+                        {
+                            Id = 122,
+                            Display = false,
+                            Name = "Nepal"
+                        },
+                        new
+                        {
+                            Id = 123,
+                            Display = false,
+                            Name = "Nicaragua"
+                        },
+                        new
+                        {
+                            Id = 124,
+                            Display = false,
+                            Name = "Niger"
+                        },
+                        new
+                        {
+                            Id = 125,
+                            Display = false,
+                            Name = "Nigeria"
+                        },
+                        new
+                        {
+                            Id = 126,
+                            Display = false,
+                            Name = "Nordkorea"
+                        },
+                        new
+                        {
+                            Id = 127,
+                            Display = false,
+                            Name = "Nordmakedonien"
+                        },
+                        new
+                        {
+                            Id = 128,
+                            Display = true,
+                            Name = "Norge"
+                        },
+                        new
+                        {
+                            Id = 129,
+                            Display = false,
+                            Name = "Nya Zeeland"
+                        },
+                        new
+                        {
+                            Id = 130,
+                            Display = false,
+                            Name = "Oman"
+                        },
+                        new
+                        {
+                            Id = 131,
+                            Display = false,
+                            Name = "Pakistan"
+                        },
+                        new
+                        {
+                            Id = 132,
+                            Display = false,
+                            Name = "Palau"
+                        },
+                        new
+                        {
+                            Id = 133,
+                            Display = false,
+                            Name = "Palestina"
+                        },
+                        new
+                        {
+                            Id = 134,
+                            Display = false,
+                            Name = "Panama"
+                        },
+                        new
+                        {
+                            Id = 135,
+                            Display = false,
+                            Name = "Papua Nya Guinea"
+                        },
+                        new
+                        {
+                            Id = 136,
+                            Display = false,
+                            Name = "Paraguay"
+                        },
+                        new
+                        {
+                            Id = 137,
+                            Display = false,
+                            Name = "Peru"
+                        },
+                        new
+                        {
+                            Id = 138,
+                            Display = false,
+                            Name = "Polen"
+                        },
+                        new
+                        {
+                            Id = 139,
+                            Display = false,
+                            Name = "Portugal"
+                        },
+                        new
+                        {
+                            Id = 140,
+                            Display = false,
+                            Name = "Qatar"
+                        },
+                        new
+                        {
+                            Id = 141,
+                            Display = false,
+                            Name = "Rumänien"
+                        },
+                        new
+                        {
+                            Id = 142,
+                            Display = false,
+                            Name = "Rwanda"
+                        },
+                        new
+                        {
+                            Id = 143,
+                            Display = false,
+                            Name = "Ryssland"
+                        },
+                        new
+                        {
+                            Id = 144,
+                            Display = false,
+                            Name = "Saint Kitts och Nevis"
+                        },
+                        new
+                        {
+                            Id = 145,
+                            Display = false,
+                            Name = "Saint Lucia"
+                        },
+                        new
+                        {
+                            Id = 146,
+                            Display = false,
+                            Name = "Saint Vincent och Grenadinerna"
+                        },
+                        new
+                        {
+                            Id = 147,
+                            Display = false,
+                            Name = "Salomonöarna"
+                        },
+                        new
+                        {
+                            Id = 148,
+                            Display = false,
+                            Name = "Samoa"
+                        },
+                        new
+                        {
+                            Id = 149,
+                            Display = false,
+                            Name = "San Marino"
+                        },
+                        new
+                        {
+                            Id = 150,
+                            Display = false,
+                            Name = "São Tomé och Príncipe"
+                        },
+                        new
+                        {
+                            Id = 151,
+                            Display = false,
+                            Name = "Saudiarabien"
+                        },
+                        new
+                        {
+                            Id = 152,
+                            Display = false,
+                            Name = "Schweiz"
+                        },
+                        new
+                        {
+                            Id = 153,
+                            Display = false,
+                            Name = "Senegal"
+                        },
+                        new
+                        {
+                            Id = 154,
+                            Display = false,
+                            Name = "Serbien"
+                        },
+                        new
+                        {
+                            Id = 155,
+                            Display = false,
+                            Name = "Seychellerna"
+                        },
+                        new
+                        {
+                            Id = 156,
+                            Display = false,
+                            Name = "Sierra Leone"
+                        },
+                        new
+                        {
+                            Id = 157,
+                            Display = false,
+                            Name = "Singapore"
+                        },
+                        new
+                        {
+                            Id = 158,
+                            Display = false,
+                            Name = "Slovakien"
+                        },
+                        new
+                        {
+                            Id = 159,
+                            Display = false,
+                            Name = "Slovenien"
+                        },
+                        new
+                        {
+                            Id = 160,
+                            Display = false,
+                            Name = "Somalia"
+                        },
+                        new
+                        {
+                            Id = 161,
+                            Display = false,
+                            Name = "Spanien"
+                        },
+                        new
+                        {
+                            Id = 162,
+                            Display = false,
+                            Name = "Sri Lanka"
+                        },
+                        new
+                        {
+                            Id = 163,
+                            Display = false,
+                            Name = "Storbritannien"
+                        },
+                        new
+                        {
+                            Id = 164,
+                            Display = false,
+                            Name = "Sudan"
+                        },
+                        new
+                        {
+                            Id = 165,
+                            Display = false,
+                            Name = "Surinam"
+                        },
+                        new
+                        {
+                            Id = 166,
+                            Display = false,
+                            Name = "Sydafrika"
+                        },
+                        new
+                        {
+                            Id = 167,
+                            Display = false,
+                            Name = "Sydkorea"
+                        },
+                        new
+                        {
+                            Id = 168,
+                            Display = false,
+                            Name = "Sydsudan"
+                        },
+                        new
+                        {
+                            Id = 169,
+                            Display = false,
+                            Name = "Syrien"
+                        },
+                        new
+                        {
+                            Id = 170,
+                            Display = false,
+                            Name = "Tadzjikistan"
+                        },
+                        new
+                        {
+                            Id = 171,
+                            Display = false,
+                            Name = "Taiwan"
+                        },
+                        new
+                        {
+                            Id = 172,
+                            Display = false,
+                            Name = "Tanzania"
+                        },
+                        new
+                        {
+                            Id = 173,
+                            Display = false,
+                            Name = "Tchad"
+                        },
+                        new
+                        {
+                            Id = 174,
+                            Display = false,
+                            Name = "Thailand"
+                        },
+                        new
+                        {
+                            Id = 175,
+                            Display = false,
+                            Name = "Tjeckien"
+                        },
+                        new
+                        {
+                            Id = 176,
+                            Display = false,
+                            Name = "Togo"
+                        },
+                        new
+                        {
+                            Id = 177,
+                            Display = false,
+                            Name = "Tonga"
+                        },
+                        new
+                        {
+                            Id = 178,
+                            Display = false,
+                            Name = "Trinidad och Tobago"
+                        },
+                        new
+                        {
+                            Id = 179,
+                            Display = false,
+                            Name = "Tunisien"
+                        },
+                        new
+                        {
+                            Id = 180,
+                            Display = false,
+                            Name = "Turkiet"
+                        },
+                        new
+                        {
+                            Id = 181,
+                            Display = false,
+                            Name = "Turkmenistan"
+                        },
+                        new
+                        {
+                            Id = 182,
+                            Display = false,
+                            Name = "Tuvalu"
+                        },
+                        new
+                        {
+                            Id = 183,
+                            Display = false,
+                            Name = "Tyskland"
+                        },
+                        new
+                        {
+                            Id = 184,
+                            Display = false,
+                            Name = "Uganda"
+                        },
+                        new
+                        {
+                            Id = 185,
+                            Display = false,
+                            Name = "Ukraina"
+                        },
+                        new
+                        {
+                            Id = 186,
+                            Display = false,
+                            Name = "Ungern"
+                        },
+                        new
+                        {
+                            Id = 187,
+                            Display = false,
+                            Name = "Uruguay"
+                        },
+                        new
+                        {
+                            Id = 188,
+                            Display = false,
+                            Name = "USA"
+                        },
+                        new
+                        {
+                            Id = 189,
+                            Display = false,
+                            Name = "Uzbekistan"
+                        },
+                        new
+                        {
+                            Id = 190,
+                            Display = false,
+                            Name = "Vanuatu"
+                        },
+                        new
+                        {
+                            Id = 191,
+                            Display = false,
+                            Name = "Vatikanstaten"
+                        },
+                        new
+                        {
+                            Id = 192,
+                            Display = false,
+                            Name = "Venezuela"
+                        },
+                        new
+                        {
+                            Id = 193,
+                            Display = false,
+                            Name = "Vietnam"
+                        },
+                        new
+                        {
+                            Id = 194,
+                            Display = false,
+                            Name = "Zambia"
+                        },
+                        new
+                        {
+                            Id = 195,
+                            Display = false,
+                            Name = "Zimbabwe"
+                        },
+                        new
+                        {
+                            Id = 196,
+                            Display = false,
+                            Name = "Österrike"
+                        },
+                        new
+                        {
+                            Id = 197,
+                            Display = false,
+                            Name = "Östtimor"
                         });
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.Event", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("CountryId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("EndAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int?>("MunicipalityId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ProvinceId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("StartAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CountryId");
+
+                    b.HasIndex("MunicipalityId");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("ProvinceId");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.HasIndex("StartAt");
+
+                    b.ToTable("Events", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Events_EndAt_After_StartAt", "\"EndAt\" IS NULL OR \"EndAt\" >= \"StartAt\"");
+                        });
+
+                    b.HasDiscriminator<string>("EventType");
+
+                    b.UseTphMappingStrategy();
                 });
 
             modelBuilder.Entity("TRS_Lib.Models.Municipality", b =>
@@ -2438,6 +3684,58 @@ namespace TRS_Lib.Migrations
                         .IsUnique();
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.Race", b =>
+                {
+                    b.HasBaseType("TRS_Lib.Models.Event");
+
+                    b.Property<string>("Distances")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("InformationLink")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.ToTable(t =>
+                        {
+                            t.HasCheckConstraint("CK_Events_EndAt_After_StartAt", "\"EndAt\" IS NULL OR \"EndAt\" >= \"StartAt\"");
+                        });
+
+                    b.HasDiscriminator().HasValue("Race");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.Event", b =>
+                {
+                    b.HasOne("TRS_Lib.Models.Country", "Country")
+                        .WithMany()
+                        .HasForeignKey("CountryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("TRS_Lib.Models.Municipality", "Municipality")
+                        .WithMany()
+                        .HasForeignKey("MunicipalityId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("TRS_Lib.Models.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TRS_Lib.Models.Province", "Province")
+                        .WithMany()
+                        .HasForeignKey("ProvinceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Country");
+
+                    b.Navigation("Municipality");
+
+                    b.Navigation("Organization");
+
+                    b.Navigation("Province");
                 });
 
             modelBuilder.Entity("TRS_Lib.Models.Municipality", b =>

@@ -147,3 +147,37 @@ Content-Type: application/json
 }
 
 ###
+
+GET {{TRS_API_HostAddress}}/event?year=2027&month=6&provinceId=22&eventType=Race
+X-API-KEY: {{ApiKey}}
+
+###
+
+GET {{TRS_API_HostAddress}}/event/slug/hoga-kusten-trail-2027
+X-API-KEY: {{ApiKey}}
+
+###
+
+POST {{TRS_API_HostAddress}}/event/races/
+X-API-KEY: {{ApiKey}}
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "organizationId": 1,
+  "name": "Höga Kusten Trail",
+  "slug": "hoga-kusten-trail-2027",
+  "startAt": "2027-06-12T08:00:00+02:00",
+  "endAt": "2027-06-13T18:00:00+02:00",
+  "municipalityId": 230,
+  "distances": "21K, 42K, 66K",
+  "informationLink": "https://example.com/race"
+}
+
+###
+
+# Backoffice: every country, including those with display = false
+GET {{TRS_API_HostAddress}}/geography/countries?all=true
+X-API-KEY: {{ApiKey}}
+
+###

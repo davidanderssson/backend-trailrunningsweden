@@ -17,13 +17,15 @@ public class GeographyController(IGeographyRepository geography) : ControllerBas
 {
     // Countries
 
-    /// <summary>Lists all countries.</summary>
+    /// <summary>Lists countries.</summary>
+    /// <remarks>By default only countries with Display = true (the Nordic countries to start with). Use all=true to list every country, e.g. in the backoffice.</remarks>
+    /// <param name="all">Also list countries with Display = false.</param>
     /// <response code="200">The countries, sorted by name.</response>
     [HttpGet("countries")]
     [ProducesResponseType<List<CountryDto>>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> ListCountries(CancellationToken cancellationToken)
+    public async Task<IActionResult> ListCountries([FromQuery] bool all, CancellationToken cancellationToken)
     {
-        return Ok(await geography.ListCountriesAsync(cancellationToken));
+        return Ok(await geography.ListCountriesAsync(all, cancellationToken));
     }
 
     /// <summary>Gets a country.</summary>
