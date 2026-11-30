@@ -1306,6 +1306,24 @@ namespace TRS_Lib.Migrations
                     b.UseTphMappingStrategy();
                 });
 
+            modelBuilder.Entity("TRS_Lib.Models.FavouriteEvent", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "EventId");
+
+                    b.HasIndex("EventId");
+
+                    b.ToTable("FavouriteEvents");
+                });
+
             modelBuilder.Entity("TRS_Lib.Models.Municipality", b =>
                 {
                     b.Property<int>("Id")
@@ -5549,6 +5567,25 @@ namespace TRS_Lib.Migrations
                     b.Navigation("Organization");
 
                     b.Navigation("Province");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.FavouriteEvent", b =>
+                {
+                    b.HasOne("TRS_Lib.Models.Event", "Event")
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TRS_Lib.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Event");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("TRS_Lib.Models.Municipality", b =>

@@ -21,6 +21,7 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
     public DbSet<RaceDistance> RaceDistances => Set<RaceDistance>();
     public DbSet<Surface> Surfaces => Set<Surface>();
     public DbSet<RaceCategory> RaceCategories => Set<RaceCategory>();
+    public DbSet<FavouriteEvent> FavouriteEvents => Set<FavouriteEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -125,6 +126,21 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
                 .WithMany()
                 .HasForeignKey(r => r.CategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Removed together with the user or the event
+        modelBuilder.Entity<FavouriteEvent>(favourite =>
+        {
+            favourite.HasKey(f => new { f.UserId, f.EventId });
+            favourite.HasOne(f => f.User)
+                .WithMany()
+                .HasForeignKey(f => f.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            favourite.HasOne(f => f.Event)
+                .WithMany()
+                .HasForeignKey(f => f.EventId)
+                .OnDelete(DeleteBehavior.Cascade);
+            favourite.HasIndex(f => f.EventId);
         });
 
         modelBuilder.Entity<RaceCategory>(category =>

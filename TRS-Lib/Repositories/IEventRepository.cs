@@ -19,6 +19,8 @@ public record EventLocation(int? CountryId, int? ProvinceId, int? MunicipalityId
 public interface IEventRepository
 {
     Task<List<EventDto>> ListAsync(EventFilter filter, CancellationToken cancellationToken = default);
+    // The user's favourite events, sorted by start time
+    Task<List<EventDto>> ListFavouritesAsync(int userId, CancellationToken cancellationToken = default);
     Task<EventDto?> FindAsync(int id, CancellationToken cancellationToken = default);
     Task<EventDto?> FindBySlugAsync(string slug, CancellationToken cancellationToken = default);
     // The event's organization id, or null if there is no such event

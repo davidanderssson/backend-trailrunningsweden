@@ -49,6 +49,14 @@ public class EventRepository(TrsDbContext db) : IEventRepository
         return list;
     }
 
+    public async Task<List<EventDto>> ListFavouritesAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        var favourites = db.Events.Where(e => db.FavouriteEvents.Any(f => f.UserId == userId && f.EventId == e.Id));
+        var list = await ToDto(favourites.OrderBy(e => e.StartAt).ThenBy(e => e.Name)).ToListAsync(cancellationToken);
+        await AddDistancesAsync(list, cancellationToken);
+        return list;
+    }
+
     public async Task<EventDto?> FindAsync(int id, CancellationToken cancellationToken = default)
     {
         var found = await ToDto(db.Events.Where(e => e.Id == id)).FirstOrDefaultAsync(cancellationToken);

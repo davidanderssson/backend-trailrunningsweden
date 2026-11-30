@@ -31,6 +31,7 @@ builder.Services.AddScoped<IGeographyRepository, GeographyRepository>();
 builder.Services.AddScoped<IEventRepository, EventRepository>();
 builder.Services.AddScoped<ISurfaceRepository, SurfaceRepository>();
 builder.Services.AddScoped<IRaceCategoryRepository, RaceCategoryRepository>();
+builder.Services.AddScoped<IFavouriteEventRepository, FavouriteEventRepository>();
 
 var jwtSettings = JwtSettings.FromConfiguration(builder.Configuration);
 builder.Services.AddSingleton(jwtSettings);

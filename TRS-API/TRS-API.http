@@ -231,3 +231,22 @@ Content-Type: application/json
 }
 
 ###
+
+###
+
+# The logged in user's favourite events
+GET {{TRS_API_HostAddress}}/favourite
+X-API-KEY: {{ApiKey}}
+Authorization: Bearer {{AccessToken}}
+
+###
+
+PUT {{TRS_API_HostAddress}}/favourite/1
+X-API-KEY: {{ApiKey}}
+Authorization: Bearer {{AccessToken}}
+
+###
+
+DELETE {{TRS_API_HostAddress}}/favourite/1
+X-API-KEY: {{ApiKey}}
+Authorization: Bearer {{AccessToken}}
