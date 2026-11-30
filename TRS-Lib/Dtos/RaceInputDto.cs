@@ -2,55 +2,28 @@ using System.ComponentModel.DataAnnotations;
 
 namespace TRS_Lib.Dtos;
 
-public class RaceInputDto : IValidatableObject
+public class RaceInputDto : EventInputDto
 {
-    /// <summary>Id of the organization arranging the race.</summary>
-    /// <example>1</example>
+    /// <summary>The id of a race category from GET /racecategory.</summary>
+    /// <example>2</example>
     [Range(1, int.MaxValue)]
-    public int OrganizationId { get; set; }
+    public int? CategoryId { get; set; }
 
-    /// <example>Höga Kusten Trail</example>
-    [Required, MaxLength(200)]
-    public required string Name { get; set; }
+    /// <summary>The race's distances, in the order they should be shown. An update replaces all of them.</summary>
+    [MaxLength(50)]
+    public List<RaceDistanceInputDto> Distances { get; set; } = [];
 
-    /// <summary>Used in URLs. Lowercase letters a-z, digits and single hyphens. Must be unique across all events.</summary>
-    /// <example>hoga-kusten-trail-2027</example>
-    [Required, MaxLength(200)]
-    [RegularExpression("^[a-z0-9]+(-[a-z0-9]+)*$", ErrorMessage = "The slug may only contain lowercase letters a-z, digits and single hyphens.")]
-    public required string Slug { get; set; }
-
-    /// <summary>When the race starts. Any time zone offset; stored as UTC.</summary>
-    [Required]
-    public DateTimeOffset? StartAt { get; set; }
-
-    /// <summary>When the race ends, for races over more than one day. Must not be before StartAt.</summary>
-    public DateTimeOffset? EndAt { get; set; }
-
-    /// <summary>Optional. Filled in from the province or municipality when those are given.</summary>
-    /// <example>1</example>
-    public int? CountryId { get; set; }
-
-    /// <summary>Optional. Filled in from the municipality when that is given.</summary>
-    /// <example>22</example>
-    public int? ProvinceId { get; set; }
-
-    /// <summary>Optional.</summary>
-    /// <example>230</example>
-    public int? MunicipalityId { get; set; }
-
-    /// <example>21K, 42K, 66K</example>
-    [MaxLength(200)]
-    public string? Distances { get; set; }
-
+    /// <summary>The race's own web page.</summary>
     /// <example>https://example.com/race</example>
     [Url, MaxLength(2048)]
-    public string? InformationLink { get; set; }
+    public string? InformationUrl { get; set; }
 
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-    {
-        if (EndAt is not null && StartAt is not null && EndAt < StartAt)
-        {
-            yield return new ValidationResult("EndAt must not be before StartAt.", [nameof(EndAt)]);
-        }
-    }
+    /// <summary>Where to sign up for the race.</summary>
+    /// <example>https://example.com/race/registration</example>
+    [Url, MaxLength(2048)]
+    public string? RegistrationUrl { get; set; }
+
+    /// <summary>A description of the race in Markdown. No length limit.</summary>
+    /// <example>## Banan\nLöps längs **Höga Kusten-leden**.</example>
+    public string? DescriptionMarkdown { get; set; }
 }

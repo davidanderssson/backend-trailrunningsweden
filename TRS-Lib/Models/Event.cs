@@ -8,6 +8,7 @@ public abstract class Event
     public required string Name { get; set; }
     // Unique across all events and types, for use in URLs. Set by the client, not generated.
     public required string Slug { get; set; }
+    public EventStatus Status { get; set; }
     public DateTimeOffset StartAt { get; set; }
     // Set for events that last more than one day
     public DateTimeOffset? EndAt { get; set; }
@@ -22,4 +23,6 @@ public abstract class Event
     public Province? Province { get; set; }
     public int? MunicipalityId { get; set; }
     public Municipality? Municipality { get; set; }
+    // Free text describing where it takes place, e.g. "Start vid Bollstabruks kyrka"
+    public string? Location { get; set; }
 }

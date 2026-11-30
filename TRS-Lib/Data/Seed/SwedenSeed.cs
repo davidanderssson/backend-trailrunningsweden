@@ -8,7 +8,8 @@ public static class SwedenSeed
 {
     public const int SwedenId = 1;
 
-    // The 25 landskap. Id = position + 1.
+    // The 25 landskap, then the city provinces Göteborg and Stockholm, whose municipalities also belong to
+    // their landskap (see CityProvinceMunicipalities). Id = position + 1.
     private static readonly string[] Provinces =
     [
         // Götaland
@@ -16,7 +17,21 @@ public static class SwedenSeed
         // Svealand
         "Värmland", "Närke", "Västmanland", "Södermanland", "Uppland", "Dalarna",
         // Norrland
-        "Gästrikland", "Hälsingland", "Härjedalen", "Jämtland", "Medelpad", "Ångermanland", "Västerbotten", "Norrbotten", "Lappland"
+        "Gästrikland", "Hälsingland", "Härjedalen", "Jämtland", "Medelpad", "Ångermanland", "Västerbotten", "Norrbotten", "Lappland",
+        // City provinces
+        "Göteborg", "Stockholm"
+    ];
+
+    // The city and the suburbs grown together with it; towns with their own identity are left out
+    private static readonly (string Province, string[] Municipalities)[] CityProvinceMunicipalities =
+    [
+        ("Göteborg", ["Göteborg", "Mölndal", "Partille", "Härryda", "Lerum", "Kungälv", "Öckerö", "Ale", "Kungsbacka"]),
+        ("Stockholm",
+        [
+            "Stockholm", "Solna", "Sundbyberg", "Lidingö", "Danderyd", "Täby", "Sollentuna", "Järfälla", "Upplands Väsby",
+            "Upplands-Bro", "Vallentuna", "Österåker", "Vaxholm", "Ekerö", "Värmdö", "Huddinge", "Botkyrka", "Salem",
+            "Haninge", "Tyresö", "Nacka"
+        ])
     ];
 
     // The 290 kommuner, grouped by län. Kommuner are organized by län, not landskap, and several lie in more
@@ -169,4 +184,22 @@ public static class SwedenSeed
                 Name = municipality.Name
             };
         });
+
+    // Each municipality's main province, plus the city provinces
+    public static IEnumerable<MunicipalityProvince> GetMunicipalityProvinces()
+    {
+        var municipalities = GetMunicipalities().ToList();
+        var main = municipalities.Select(m => new MunicipalityProvince { MunicipalityId = m.Id, ProvinceId = m.ProvinceId });
+        var city = CityProvinceMunicipalities.SelectMany(city =>
+        {
+            var provinceId = Array.IndexOf(Provinces, city.Province) + 1;
+            return city.Municipalities.Select(name => new MunicipalityProvince
+            {
+                MunicipalityId = municipalities.SingleOrDefault(m => m.Name == name)?.Id
+                    ?? throw new InvalidOperationException($"Unknown municipality '{name}'."),
+                ProvinceId = provinceId
+            });
+        });
+        return main.Concat(city);
+    }
 }

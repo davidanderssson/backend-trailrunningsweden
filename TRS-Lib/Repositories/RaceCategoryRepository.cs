@@ -1,0 +1,57 @@
+using System.Globalization;
+using Microsoft.EntityFrameworkCore;
+using TRS_Lib.Data;
+using TRS_Lib.Dtos;
+using TRS_Lib.Models;
+
+namespace TRS_Lib.Repositories;
+
+public class RaceCategoryRepository(TrsDbContext db) : IRaceCategoryRepository
+{
+    // The database's collation doesn't sort Å, Ä and Ö the Swedish way, so lists are sorted here
+    private static readonly StringComparer SwedishOrder = StringComparer.Create(CultureInfo.GetCultureInfo("sv-SE"), ignoreCase: true);
+
+    public async Task<List<RaceCategoryDto>> ListAsync(CancellationToken cancellationToken = default)
+    {
+        var categories = await db.RaceCategories.Select(c => new RaceCategoryDto { Id = c.Id, Name = c.Name }).ToListAsync(cancellationToken);
+        return categories.OrderBy(c => c.Name, SwedishOrder).ToList();
+    }
+
+    public Task<RaceCategoryDto?> FindAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return db.RaceCategories.Where(c => c.Id == id)
+            .Select(c => new RaceCategoryDto { Id = c.Id, Name = c.Name })
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<RaceCategoryDto> CreateAsync(RaceCategoryInputDto input, CancellationToken cancellationToken = default)
+    {
+        var category = new RaceCategory { Name = input.Name };
+        db.RaceCategories.Add(category);
+        await db.SaveChangesAsync(cancellationToken);
+        return new RaceCategoryDto { Id = category.Id, Name = category.Name };
+    }
+
+    public async Task<RaceCategoryDto?> UpdateAsync(int id, RaceCategoryInputDto input, CancellationToken cancellationToken = default)
+    {
+        var category = await db.RaceCategories.FindAsync([id], cancellationToken);
+        if (category is null)
+        {
+            return null;
+        }
+
+        category.Name = input.Name;
+        await db.SaveChangesAsync(cancellationToken);
+        return new RaceCategoryDto { Id = category.Id, Name = category.Name };
+    }
+
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return await db.RaceCategories.Where(c => c.Id == id).ExecuteDeleteAsync(cancellationToken) > 0;
+    }
+
+    public Task<bool> IsInUseAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return db.Races.AnyAsync(r => r.CategoryId == id, cancellationToken);
+    }
+}

@@ -170,6 +170,7 @@ public class GeographyController(IGeographyRepository geography) : ControllerBas
     }
 
     /// <summary>Lists a province's municipalities.</summary>
+    /// <remarks>Includes every municipality that belongs to the province, also those with another main province.</remarks>
     /// <param name="id">The province's id.</param>
     /// <response code="200">The municipalities, sorted by name.</response>
     /// <response code="404">The province does not exist.</response>
@@ -315,7 +316,10 @@ public class GeographyController(IGeographyRepository geography) : ControllerBas
     }
 
     /// <summary>Updates a municipality.</summary>
-    /// <remarks>The country is taken from the province.</remarks>
+    /// <remarks>
+    /// The country is taken from the province. A new main province replaces the old one among the municipality's
+    /// provinces; other provinces are added and removed with /geography/provinces/{provinceId}/municipalities/{municipalityId}.
+    /// </remarks>
     /// <param name="id">The municipality's id.</param>
     /// <response code="200">The updated municipality.</response>
     /// <response code="400">The request body is invalid, or the province does not exist.</response>
@@ -357,6 +361,67 @@ public class GeographyController(IGeographyRepository geography) : ControllerBas
     public async Task<IActionResult> DeleteMunicipality(int id, CancellationToken cancellationToken)
     {
         return await geography.DeleteMunicipalityAsync(id, cancellationToken) ? NoContent() : NotFound();
+    }
+
+    /// <summary>Adds a municipality to a province.</summary>
+    /// <remarks>
+    /// A municipality can belong to several provinces, e.g. Nacka to both Södermanland and Stockholm.
+    /// Its main province is set with PUT /geography/municipalities/{id}. Adding a province it already belongs to changes nothing.
+    /// </remarks>
+    /// <param name="provinceId">The province's id.</param>
+    /// <param name="municipalityId">The municipality's id.</param>
+    /// <response code="200">The municipality, with its provinces.</response>
+    /// <response code="400">The province is in another country than the municipality.</response>
+    /// <response code="404">The province or the municipality does not exist.</response>
+    [HttpPut("provinces/{provinceId:int}/municipalities/{municipalityId:int}")]
+    [Authorize(Policy = Policies.Admin)]
+    [ProducesResponseType<MunicipalityDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> AddMunicipalityToProvince(int provinceId, int municipalityId, CancellationToken cancellationToken)
+    {
+        var province = await geography.FindProvinceAsync(provinceId, cancellationToken);
+        var municipality = await geography.FindMunicipalityAsync(municipalityId, cancellationToken);
+        if (province is null || municipality is null)
+        {
+            return NotFound();
+        }
+        if (province.CountryId != municipality.CountryId)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "The province is in another country than the municipality.");
+        }
+
+        await geography.AddMunicipalityToProvinceAsync(municipalityId, provinceId, cancellationToken);
+        return Ok(await geography.FindMunicipalityAsync(municipalityId, cancellationToken));
+    }
+
+    /// <summary>Removes a municipality from a province.</summary>
+    /// <remarks>A municipality can't be removed from its main province; change the main province with PUT /geography/municipalities/{id} first.</remarks>
+    /// <param name="provinceId">The province's id.</param>
+    /// <param name="municipalityId">The municipality's id.</param>
+    /// <response code="200">The municipality, with its remaining provinces.</response>
+    /// <response code="404">The municipality does not exist, or does not belong to the province.</response>
+    /// <response code="409">The province is the municipality's main province.</response>
+    [HttpDelete("provinces/{provinceId:int}/municipalities/{municipalityId:int}")]
+    [Authorize(Policy = Policies.Admin)]
+    [ProducesResponseType<MunicipalityDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> RemoveMunicipalityFromProvince(int provinceId, int municipalityId, CancellationToken cancellationToken)
+    {
+        var municipality = await geography.FindMunicipalityAsync(municipalityId, cancellationToken);
+        if (municipality is null)
+        {
+            return NotFound();
+        }
+        if (municipality.ProvinceId == provinceId)
+        {
+            return Problem(statusCode: StatusCodes.Status409Conflict, title: "The province is the municipality's main province.");
+        }
+
+        return await geography.RemoveMunicipalityFromProvinceAsync(municipalityId, provinceId, cancellationToken)
+            ? Ok(await geography.FindMunicipalityAsync(municipalityId, cancellationToken))
+            : NotFound();
     }
 
     private ObjectResult CountryNotFound(int countryId) =>

@@ -2,7 +2,10 @@ namespace TRS_Lib.Models;
 
 public class Race : Event
 {
-    // Free text for now, e.g. "10K, 21K, 42K"
-    public string? Distances { get; set; }
-    public string? InformationLink { get; set; }
+    public int? CategoryId { get; set; }
+    public RaceCategory? Category { get; set; }
+    public List<RaceDistance> Distances { get; set; } = [];
+    public string? InformationUrl { get; set; }
+    public string? RegistrationUrl { get; set; }
+    public string? DescriptionMarkdown { get; set; }
 }

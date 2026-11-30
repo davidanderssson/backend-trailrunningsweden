@@ -14,8 +14,13 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
     public DbSet<Country> Countries => Set<Country>();
     public DbSet<Province> Provinces => Set<Province>();
     public DbSet<Municipality> Municipalities => Set<Municipality>();
+    public DbSet<MunicipalityProvince> MunicipalityProvinces => Set<MunicipalityProvince>();
     public DbSet<Event> Events => Set<Event>();
     public DbSet<Race> Races => Set<Race>();
+    public DbSet<Trip> Trips => Set<Trip>();
+    public DbSet<RaceDistance> RaceDistances => Set<RaceDistance>();
+    public DbSet<Surface> Surfaces => Set<Surface>();
+    public DbSet<RaceCategory> RaceCategories => Set<RaceCategory>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -81,10 +86,13 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
                 table.HasCheckConstraint("CK_Events_EndAt_After_StartAt", "\"EndAt\" IS NULL OR \"EndAt\" >= \"StartAt\""));
             eventEntity.HasKey(e => e.Id);
             eventEntity.HasDiscriminator<EventType>("EventType")
-                .HasValue<Race>(EventType.Race);
+                .HasValue<Race>(EventType.Race)
+                .HasValue<Trip>(EventType.Trip);
             eventEntity.Property("EventType").HasConversion<string>().HasMaxLength(50);
             eventEntity.Property(e => e.Name).HasMaxLength(200);
             eventEntity.Property(e => e.Slug).HasMaxLength(200);
+            eventEntity.Property(e => e.Location).HasMaxLength(200);
+            eventEntity.Property(e => e.Status).HasConversion<string>().HasMaxLength(20);
             eventEntity.HasIndex(e => e.Slug).IsUnique();
             eventEntity.HasIndex(e => e.StartAt);
             // An organization with events can't be deleted until its events are removed
@@ -109,8 +117,49 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
 
         modelBuilder.Entity<Race>(race =>
         {
-            race.Property(r => r.Distances).HasMaxLength(200);
-            race.Property(r => r.InformationLink).HasMaxLength(2048);
+            race.Property(r => r.InformationUrl).HasMaxLength(2048);
+            race.Property(r => r.RegistrationUrl).HasMaxLength(2048);
+            // DescriptionMarkdown has no max length (text)
+            // A category with races can't be deleted until the races are moved to another category
+            race.HasOne(r => r.Category)
+                .WithMany()
+                .HasForeignKey(r => r.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<RaceCategory>(category =>
+        {
+            category.HasKey(c => c.Id);
+            category.Property(c => c.Name).HasMaxLength(100);
+            category.HasIndex(c => c.Name).IsUnique();
+            category.HasData(RaceCategorySeed.Categories);
+        });
+
+        modelBuilder.Entity<RaceDistance>(distance =>
+        {
+            distance.HasKey(d => d.Id);
+            distance.Property(d => d.Name).HasMaxLength(100);
+            distance.HasOne(d => d.Race)
+                .WithMany(r => r.Distances)
+                .HasForeignKey(d => d.RaceId)
+                .OnDelete(DeleteBehavior.Cascade);
+            distance.HasIndex(d => d.RaceId);
+            distance.ComplexCollection(d => d.Surfaces, surfaces => surfaces.ToJson());
+            distance.ComplexProperty(d => d.Map, map => map.ToJson());
+        });
+
+        modelBuilder.Entity<Surface>(surface =>
+        {
+            surface.HasKey(s => s.Id);
+            surface.Property(s => s.Name).HasMaxLength(100);
+            surface.HasIndex(s => s.Name).IsUnique();
+            surface.HasData(SurfaceSeed.Surfaces);
+        });
+
+        modelBuilder.Entity<Trip>(trip =>
+        {
+            // Up to 99 999.99
+            trip.Property(t => t.Price).HasPrecision(7, 2);
         });
 
         // Geography is reference data, so deletes are restricted rather than cascading
@@ -149,6 +198,21 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
             municipality.HasIndex(m => new { m.ProvinceId, m.Name }).IsUnique();
             municipality.HasIndex(m => m.CountryId);
             municipality.HasData(SwedenSeed.GetMunicipalities());
+        });
+
+        modelBuilder.Entity<MunicipalityProvince>(link =>
+        {
+            link.HasKey(l => new { l.MunicipalityId, l.ProvinceId });
+            link.HasOne(l => l.Municipality)
+                .WithMany(m => m.ProvinceLinks)
+                .HasForeignKey(l => l.MunicipalityId)
+                .OnDelete(DeleteBehavior.Cascade);
+            link.HasOne(l => l.Province)
+                .WithMany()
+                .HasForeignKey(l => l.ProvinceId)
+                .OnDelete(DeleteBehavior.Restrict);
+            link.HasIndex(l => l.ProvinceId);
+            link.HasData(SwedenSeed.GetMunicipalityProvinces());
         });
     }
 }

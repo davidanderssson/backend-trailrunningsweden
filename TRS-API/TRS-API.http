@@ -167,17 +167,67 @@ Content-Type: application/json
   "organizationId": 1,
   "name": "Höga Kusten Trail",
   "slug": "hoga-kusten-trail-2027",
+  "status": "Draft",
   "startAt": "2027-06-12T08:00:00+02:00",
   "endAt": "2027-06-13T18:00:00+02:00",
   "municipalityId": 230,
-  "distances": "21K, 42K, 66K",
-  "informationLink": "https://example.com/race"
+  "categoryId": 2,
+  "distances": [
+    {
+      "name": "Ultra 66K",
+      "distanceMeters": 66000,
+      "elevationGainMeters": 2600,
+      "difficulty": 7,
+      "surfaces": [
+        { "surfaceId": 3, "percentage": 0.82 },
+        { "surfaceId": 2, "percentage": 0.18 }
+      ],
+      "map": { "embedUrl": "https://www.komoot.com/tour/123456/embed" }
+    },
+    {
+      "name": "Halvmara",
+      "distanceMeters": 21100,
+      "elevationGainMeters": 700
+    }
+  ],
+  "informationUrl": "https://example.com/race",
+  "registrationUrl": "https://example.com/race/registration",
+  "descriptionMarkdown": "## Banan\nLöps längs **Höga Kusten-leden**."
 }
+
+###
+
+GET {{TRS_API_HostAddress}}/surface
+X-API-KEY: {{ApiKey}}
+
+###
+
+GET {{TRS_API_HostAddress}}/racecategory
+X-API-KEY: {{ApiKey}}
 
 ###
 
 # Backoffice: every country, including those with display = false
 GET {{TRS_API_HostAddress}}/geography/countries?all=true
 X-API-KEY: {{ApiKey}}
+
+###
+
+POST {{TRS_API_HostAddress}}/event/trips/
+X-API-KEY: {{ApiKey}}
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "organizationId": 1,
+  "name": "Löparresa till Abisko",
+  "slug": "loparresa-abisko-2027",
+  "status": "Draft",
+  "startAt": "2027-08-20T10:00:00+02:00",
+  "endAt": "2027-08-23T14:00:00+02:00",
+  "municipalityId": 290,
+  "location": "Abisko turiststation",
+  "price": 4995.00
+}
 
 ###

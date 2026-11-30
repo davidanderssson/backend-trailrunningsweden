@@ -20,6 +20,7 @@ public interface IGeographyRepository
     // Moving a province to another country also moves its municipalities
     Task<ProvinceDto?> UpdateProvinceAsync(int id, ProvinceInputDto input, CancellationToken cancellationToken = default);
     Task<bool> DeleteProvinceAsync(int id, CancellationToken cancellationToken = default);
+    // Counts every municipality in the province, not only those with it as main province
     Task<bool> ProvinceHasMunicipalitiesAsync(int id, CancellationToken cancellationToken = default);
 
     Task<List<MunicipalityDto>> ListMunicipalitiesAsync(int? countryId, int? provinceId, CancellationToken cancellationToken = default);
@@ -27,4 +28,8 @@ public interface IGeographyRepository
     Task<MunicipalityDto?> CreateMunicipalityAsync(MunicipalityInputDto input, CancellationToken cancellationToken = default);
     Task<MunicipalityDto?> UpdateMunicipalityAsync(int id, MunicipalityInputDto input, CancellationToken cancellationToken = default);
     Task<bool> DeleteMunicipalityAsync(int id, CancellationToken cancellationToken = default);
+    // Does nothing if the municipality already belongs to the province
+    Task AddMunicipalityToProvinceAsync(int municipalityId, int provinceId, CancellationToken cancellationToken = default);
+    // False if the municipality didn't belong to the province
+    Task<bool> RemoveMunicipalityFromProvinceAsync(int municipalityId, int provinceId, CancellationToken cancellationToken = default);
 }

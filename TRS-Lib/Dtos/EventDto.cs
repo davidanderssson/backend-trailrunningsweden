@@ -18,6 +18,10 @@ public class EventDto
     /// <example>hoga-kusten-trail-2027</example>
     public required string Slug { get; set; }
 
+    /// <summary>"Draft" or "Published".</summary>
+    /// <example>Published</example>
+    public EventStatus Status { get; set; }
+
     /// <summary>When the event starts (UTC).</summary>
     public DateTimeOffset StartAt { get; set; }
 
@@ -48,11 +52,34 @@ public class EventDto
     /// <example>Kramfors</example>
     public string? MunicipalityName { get; set; }
 
-    /// <summary>Races only.</summary>
-    /// <example>21K, 42K, 66K</example>
-    public string? Distances { get; set; }
+    /// <summary>Free text describing where the event takes place.</summary>
+    /// <example>Start vid Bollstabruks kyrka</example>
+    public string? Location { get; set; }
 
     /// <summary>Races only.</summary>
+    /// <example>2</example>
+    public int? CategoryId { get; set; }
+
+    /// <summary>Races only.</summary>
+    /// <example>Ultra</example>
+    public string? CategoryName { get; set; }
+
+    /// <summary>Races only. The race's distances, in the order they were entered.</summary>
+    public List<RaceDistanceDto>? Distances { get; set; }
+
+    /// <summary>Races only. The race's own web page.</summary>
     /// <example>https://example.com/race</example>
-    public string? InformationLink { get; set; }
+    public string? InformationUrl { get; set; }
+
+    /// <summary>Races only. Where to sign up for the race.</summary>
+    /// <example>https://example.com/race/registration</example>
+    public string? RegistrationUrl { get; set; }
+
+    /// <summary>Races only. A description of the race in Markdown.</summary>
+    /// <example>## Banan\nLöps längs **Höga Kusten-leden**.</example>
+    public string? DescriptionMarkdown { get; set; }
+
+    /// <summary>Trips only. Price in SEK.</summary>
+    /// <example>4995.00</example>
+    public decimal? Price { get; set; }
 }

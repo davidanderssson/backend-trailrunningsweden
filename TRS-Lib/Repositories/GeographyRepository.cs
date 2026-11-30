@@ -105,6 +105,11 @@ public class GeographyRepository(TrsDbContext db) : IGeographyRepository
             await db.Municipalities
                 .Where(m => m.ProvinceId == id)
                 .ExecuteUpdateAsync(s => s.SetProperty(m => m.CountryId, input.CountryId), cancellationToken);
+
+            // A municipality only belongs to provinces in its own country: drop the links that now cross the border
+            await db.MunicipalityProvinces
+                .Where(l => (l.ProvinceId == id) != (l.Municipality!.ProvinceId == id))
+                .ExecuteDeleteAsync(cancellationToken);
         }
 
         province.CountryId = input.CountryId;
@@ -122,7 +127,7 @@ public class GeographyRepository(TrsDbContext db) : IGeographyRepository
 
     public Task<bool> ProvinceHasMunicipalitiesAsync(int id, CancellationToken cancellationToken = default)
     {
-        return db.Municipalities.AnyAsync(m => m.ProvinceId == id, cancellationToken);
+        return db.MunicipalityProvinces.AnyAsync(l => l.ProvinceId == id, cancellationToken);
     }
 
     public async Task<List<MunicipalityDto>> ListMunicipalitiesAsync(int? countryId, int? provinceId, CancellationToken cancellationToken = default)
@@ -134,20 +139,16 @@ public class GeographyRepository(TrsDbContext db) : IGeographyRepository
         }
         if (provinceId is not null)
         {
-            query = query.Where(m => m.ProvinceId == provinceId);
+            query = query.Where(m => m.ProvinceLinks.Any(l => l.ProvinceId == provinceId));
         }
 
-        var municipalities = await query
-            .Select(m => new MunicipalityDto { Id = m.Id, ProvinceId = m.ProvinceId, CountryId = m.CountryId, Name = m.Name })
-            .ToListAsync(cancellationToken);
+        var municipalities = await ToMunicipalityDto(query).ToListAsync(cancellationToken);
         return municipalities.OrderBy(m => m.Name, SwedishOrder).ToList();
     }
 
     public Task<MunicipalityDto?> FindMunicipalityAsync(int id, CancellationToken cancellationToken = default)
     {
-        return db.Municipalities.Where(m => m.Id == id)
-            .Select(m => new MunicipalityDto { Id = m.Id, ProvinceId = m.ProvinceId, CountryId = m.CountryId, Name = m.Name })
-            .FirstOrDefaultAsync(cancellationToken);
+        return ToMunicipalityDto(db.Municipalities.Where(m => m.Id == id)).FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<MunicipalityDto?> CreateMunicipalityAsync(MunicipalityInputDto input, CancellationToken cancellationToken = default)
@@ -159,30 +160,69 @@ public class GeographyRepository(TrsDbContext db) : IGeographyRepository
         }
 
         var municipality = new Municipality { ProvinceId = input.ProvinceId, CountryId = countryId.Value, Name = input.Name };
+        municipality.ProvinceLinks.Add(new MunicipalityProvince { ProvinceId = input.ProvinceId });
         db.Municipalities.Add(municipality);
         await db.SaveChangesAsync(cancellationToken);
-        return new MunicipalityDto { Id = municipality.Id, ProvinceId = municipality.ProvinceId, CountryId = municipality.CountryId, Name = municipality.Name };
+        return await FindMunicipalityAsync(municipality.Id, cancellationToken);
     }
 
     public async Task<MunicipalityDto?> UpdateMunicipalityAsync(int id, MunicipalityInputDto input, CancellationToken cancellationToken = default)
     {
-        var municipality = await db.Municipalities.FindAsync([id], cancellationToken);
+        var municipality = await db.Municipalities.Include(m => m.ProvinceLinks).FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
         var countryId = await FindProvinceCountryIdAsync(input.ProvinceId, cancellationToken);
         if (municipality is null || countryId is null)
         {
             return null;
         }
 
+        if (municipality.ProvinceId != input.ProvinceId)
+        {
+            // The new main province replaces the old one. If the country changes, the other provinces no longer fit.
+            municipality.ProvinceLinks.RemoveAll(l => l.ProvinceId == municipality.ProvinceId || countryId != municipality.CountryId);
+            if (!municipality.ProvinceLinks.Any(l => l.ProvinceId == input.ProvinceId))
+            {
+                municipality.ProvinceLinks.Add(new MunicipalityProvince { ProvinceId = input.ProvinceId });
+            }
+        }
+
         municipality.ProvinceId = input.ProvinceId;
         municipality.CountryId = countryId.Value;
         municipality.Name = input.Name;
         await db.SaveChangesAsync(cancellationToken);
-        return new MunicipalityDto { Id = municipality.Id, ProvinceId = municipality.ProvinceId, CountryId = municipality.CountryId, Name = municipality.Name };
+        return await FindMunicipalityAsync(id, cancellationToken);
     }
 
     public async Task<bool> DeleteMunicipalityAsync(int id, CancellationToken cancellationToken = default)
     {
         return await db.Municipalities.Where(m => m.Id == id).ExecuteDeleteAsync(cancellationToken) > 0;
+    }
+
+    public async Task AddMunicipalityToProvinceAsync(int municipalityId, int provinceId, CancellationToken cancellationToken = default)
+    {
+        if (!await db.MunicipalityProvinces.AnyAsync(l => l.MunicipalityId == municipalityId && l.ProvinceId == provinceId, cancellationToken))
+        {
+            db.MunicipalityProvinces.Add(new MunicipalityProvince { MunicipalityId = municipalityId, ProvinceId = provinceId });
+            await db.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    public async Task<bool> RemoveMunicipalityFromProvinceAsync(int municipalityId, int provinceId, CancellationToken cancellationToken = default)
+    {
+        return await db.MunicipalityProvinces
+            .Where(l => l.MunicipalityId == municipalityId && l.ProvinceId == provinceId)
+            .ExecuteDeleteAsync(cancellationToken) > 0;
+    }
+
+    private static IQueryable<MunicipalityDto> ToMunicipalityDto(IQueryable<Municipality> municipalities)
+    {
+        return municipalities.Select(m => new MunicipalityDto
+        {
+            Id = m.Id,
+            ProvinceId = m.ProvinceId,
+            ProvinceIds = m.ProvinceLinks.OrderBy(l => l.ProvinceId).Select(l => l.ProvinceId).ToList(),
+            CountryId = m.CountryId,
+            Name = m.Name
+        });
     }
 
     private async Task<int?> FindProvinceCountryIdAsync(int provinceId, CancellationToken cancellationToken)

@@ -29,6 +29,8 @@ builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<IOrganizationRepository, OrganizationRepository>();
 builder.Services.AddScoped<IGeographyRepository, GeographyRepository>();
 builder.Services.AddScoped<IEventRepository, EventRepository>();
+builder.Services.AddScoped<ISurfaceRepository, SurfaceRepository>();
+builder.Services.AddScoped<IRaceCategoryRepository, RaceCategoryRepository>();
 
 var jwtSettings = JwtSettings.FromConfiguration(builder.Configuration);
 builder.Services.AddSingleton(jwtSettings);

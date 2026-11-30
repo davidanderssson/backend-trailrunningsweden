@@ -4,7 +4,7 @@ namespace TRS_Lib.Dtos;
 
 public class MunicipalityInputDto
 {
-    /// <summary>Id of the province the municipality belongs to. The country is taken from the province.</summary>
+    /// <summary>Id of the municipality's main province. The country is taken from the province.</summary>
     /// <example>15</example>
     [Range(1, int.MaxValue)]
     public int ProvinceId { get; set; }

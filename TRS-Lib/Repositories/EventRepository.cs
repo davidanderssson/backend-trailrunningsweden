@@ -7,7 +7,7 @@ namespace TRS_Lib.Repositories;
 
 public class EventRepository(TrsDbContext db) : IEventRepository
 {
-    public Task<List<EventDto>> ListAsync(EventFilter filter, CancellationToken cancellationToken = default)
+    public async Task<List<EventDto>> ListAsync(EventFilter filter, CancellationToken cancellationToken = default)
     {
         var events = db.Events.AsQueryable();
 
@@ -21,7 +21,10 @@ public class EventRepository(TrsDbContext db) : IEventRepository
         }
         if (filter.ProvinceId is not null)
         {
-            events = events.Where(e => e.ProvinceId == filter.ProvinceId);
+            // Also events in a municipality that belongs to the province without it being the event's province,
+            // e.g. a race in Nacka (Södermanland) is found under Stockholm too
+            events = events.Where(e => e.ProvinceId == filter.ProvinceId
+                || (e.Municipality != null && e.Municipality.ProvinceLinks.Any(l => l.ProvinceId == filter.ProvinceId)));
         }
         if (filter.MunicipalityId is not null)
         {
@@ -41,17 +44,23 @@ public class EventRepository(TrsDbContext db) : IEventRepository
             events = events.Where(e => e.StartAt < filter.To);
         }
 
-        return ToDto(events.OrderBy(e => e.StartAt).ThenBy(e => e.Name)).ToListAsync(cancellationToken);
+        var list = await ToDto(events.OrderBy(e => e.StartAt).ThenBy(e => e.Name)).ToListAsync(cancellationToken);
+        await AddDistancesAsync(list, cancellationToken);
+        return list;
     }
 
-    public Task<EventDto?> FindAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<EventDto?> FindAsync(int id, CancellationToken cancellationToken = default)
     {
-        return ToDto(db.Events.Where(e => e.Id == id)).FirstOrDefaultAsync(cancellationToken);
+        var found = await ToDto(db.Events.Where(e => e.Id == id)).FirstOrDefaultAsync(cancellationToken);
+        await AddDistancesAsync(found, cancellationToken);
+        return found;
     }
 
-    public Task<EventDto?> FindBySlugAsync(string slug, CancellationToken cancellationToken = default)
+    public async Task<EventDto?> FindBySlugAsync(string slug, CancellationToken cancellationToken = default)
     {
-        return ToDto(db.Events.Where(e => e.Slug == slug)).FirstOrDefaultAsync(cancellationToken);
+        var found = await ToDto(db.Events.Where(e => e.Slug == slug)).FirstOrDefaultAsync(cancellationToken);
+        await AddDistancesAsync(found, cancellationToken);
+        return found;
     }
 
     public Task<int?> FindOrganizationIdAsync(int id, CancellationToken cancellationToken = default)
@@ -65,13 +74,14 @@ public class EventRepository(TrsDbContext db) : IEventRepository
         {
             var municipality = await db.Municipalities
                 .Where(m => m.Id == municipalityId)
-                .Select(m => new { m.ProvinceId, m.CountryId })
+                .Select(m => new { m.ProvinceId, m.CountryId, ProvinceIds = m.ProvinceLinks.Select(l => l.ProvinceId).ToList() })
                 .FirstOrDefaultAsync(cancellationToken);
             if (municipality is null)
             {
                 return new EventLocation(null, null, null, $"Municipality {municipalityId} does not exist.");
             }
-            if (provinceId is not null && provinceId != municipality.ProvinceId)
+            // Any of the municipality's provinces may be given; without one the main province is used
+            if (provinceId is not null && !municipality.ProvinceIds.Contains(provinceId.Value))
             {
                 return new EventLocation(null, null, null, $"Municipality {municipalityId} is not in province {provinceId}.");
             }
@@ -79,7 +89,7 @@ public class EventRepository(TrsDbContext db) : IEventRepository
             {
                 return new EventLocation(null, null, null, $"Municipality {municipalityId} is not in country {countryId}.");
             }
-            return new EventLocation(municipality.CountryId, municipality.ProvinceId, municipalityId);
+            return new EventLocation(municipality.CountryId, provinceId ?? municipality.ProvinceId, municipalityId);
         }
 
         if (provinceId is not null)
@@ -106,26 +116,24 @@ public class EventRepository(TrsDbContext db) : IEventRepository
         return new EventLocation(countryId, null, null);
     }
 
-    public async Task<EventDto> CreateRaceAsync(RaceInputDto input, EventLocation location, CancellationToken cancellationToken = default)
+    public Task<EventDto> CreateRaceAsync(RaceInputDto input, EventLocation location, CancellationToken cancellationToken = default)
     {
-        var race = new Race { Name = input.Name, Slug = input.Slug };
-        Apply(race, input, location);
-        db.Races.Add(race);
-        await db.SaveChangesAsync(cancellationToken);
-        return (await FindAsync(race.Id, cancellationToken))!;
+        return CreateAsync(new Race { Name = input.Name, Slug = input.Slug }, input, location, ApplyRace, cancellationToken);
     }
 
-    public async Task<bool> UpdateRaceAsync(int id, RaceInputDto input, EventLocation location, CancellationToken cancellationToken = default)
+    public Task<bool> UpdateRaceAsync(int id, RaceInputDto input, EventLocation location, CancellationToken cancellationToken = default)
     {
-        var race = await db.Races.FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
-        if (race is null)
-        {
-            return false;
-        }
+        return UpdateAsync(db.Races.Include(r => r.Distances), id, input, location, ApplyRace, cancellationToken);
+    }
 
-        Apply(race, input, location);
-        await db.SaveChangesAsync(cancellationToken);
-        return true;
+    public Task<EventDto> CreateTripAsync(TripInputDto input, EventLocation location, CancellationToken cancellationToken = default)
+    {
+        return CreateAsync(new Trip { Name = input.Name, Slug = input.Slug }, input, location, ApplyTrip, cancellationToken);
+    }
+
+    public Task<bool> UpdateTripAsync(int id, TripInputDto input, EventLocation location, CancellationToken cancellationToken = default)
+    {
+        return UpdateAsync(db.Trips, id, input, location, ApplyTrip, cancellationToken);
     }
 
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
@@ -133,19 +141,117 @@ public class EventRepository(TrsDbContext db) : IEventRepository
         return await db.Events.Where(e => e.Id == id).ExecuteDeleteAsync(cancellationToken) > 0;
     }
 
-    private static void Apply(Race race, RaceInputDto input, EventLocation location)
+    private async Task<EventDto> CreateAsync<TEvent, TInput>(
+        TEvent newEvent, TInput input, EventLocation location, Action<TEvent, TInput> applyOwnFields, CancellationToken cancellationToken)
+        where TEvent : Event
+        where TInput : EventInputDto
     {
-        race.OrganizationId = input.OrganizationId;
-        race.Name = input.Name;
-        race.Slug = input.Slug;
+        ApplyShared(newEvent, input, location);
+        applyOwnFields(newEvent, input);
+        db.Set<TEvent>().Add(newEvent);
+        await db.SaveChangesAsync(cancellationToken);
+        return (await FindAsync(newEvent.Id, cancellationToken))!;
+    }
+
+    // Only finds events of type TEvent, so updating a race through the trip endpoint returns false.
+    // The query must include whatever applyOwnFields replaces, e.g. a race's distances.
+    private async Task<bool> UpdateAsync<TEvent, TInput>(
+        IQueryable<TEvent> events, int id, TInput input, EventLocation location, Action<TEvent, TInput> applyOwnFields, CancellationToken cancellationToken)
+        where TEvent : Event
+        where TInput : EventInputDto
+    {
+        var existing = await events.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
+        if (existing is null)
+        {
+            return false;
+        }
+
+        ApplyShared(existing, input, location);
+        applyOwnFields(existing, input);
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    private static void ApplyShared(Event target, EventInputDto input, EventLocation location)
+    {
+        target.OrganizationId = input.OrganizationId;
+        target.Name = input.Name;
+        target.Slug = input.Slug;
+        target.Status = input.Status!.Value;
         // Postgres "timestamp with time zone" only accepts UTC values
-        race.StartAt = input.StartAt!.Value.ToUniversalTime();
-        race.EndAt = input.EndAt?.ToUniversalTime();
-        race.CountryId = location.CountryId;
-        race.ProvinceId = location.ProvinceId;
-        race.MunicipalityId = location.MunicipalityId;
-        race.Distances = input.Distances;
-        race.InformationLink = input.InformationLink;
+        target.StartAt = input.StartAt!.Value.ToUniversalTime();
+        target.EndAt = input.EndAt?.ToUniversalTime();
+        target.CountryId = location.CountryId;
+        target.ProvinceId = location.ProvinceId;
+        target.MunicipalityId = location.MunicipalityId;
+        target.Location = input.Location;
+    }
+
+    private static void ApplyRace(Race race, RaceInputDto input)
+    {
+        // Replaces all distances; the removed ones are deleted when saving
+        race.Distances.Clear();
+        race.Distances.AddRange(input.Distances.Select(d => new RaceDistance
+        {
+            Name = d.Name,
+            DistanceMeters = d.DistanceMeters!.Value,
+            ElevationGainMeters = d.ElevationGainMeters,
+            Difficulty = d.Difficulty,
+            Surfaces = d.Surfaces.Select(s => new RaceSurface { SurfaceId = s.SurfaceId!.Value, Percentage = s.Percentage!.Value }).ToList(),
+            Map = d.Map is null ? null : new RaceMap { EmbedUrl = d.Map.EmbedUrl }
+        }));
+        race.CategoryId = input.CategoryId;
+        race.InformationUrl = input.InformationUrl;
+        race.RegistrationUrl = input.RegistrationUrl;
+        race.DescriptionMarkdown = input.DescriptionMarkdown;
+    }
+
+    private static void ApplyTrip(Trip trip, TripInputDto input)
+    {
+        trip.Price = input.Price;
+    }
+
+    private Task AddDistancesAsync(EventDto? found, CancellationToken cancellationToken)
+    {
+        return found is null ? Task.CompletedTask : AddDistancesAsync([found], cancellationToken);
+    }
+
+    // Distances are loaded separately: the surfaces are jsonb and their names come from the Surfaces table
+    private async Task AddDistancesAsync(List<EventDto> list, CancellationToken cancellationToken)
+    {
+        var races = list.Where(e => e.EventType == EventType.Race).ToList();
+        if (races.Count == 0)
+        {
+            return;
+        }
+
+        var raceIds = races.Select(r => r.Id).ToList();
+        var distances = await db.RaceDistances.AsNoTracking()
+            .Where(d => raceIds.Contains(d.RaceId))
+            .OrderBy(d => d.Id)
+            .ToListAsync(cancellationToken);
+        var surfaceNames = await db.Surfaces.ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
+        var byRace = distances.ToLookup(d => d.RaceId);
+
+        foreach (var race in races)
+        {
+            race.Distances = byRace[race.Id].Select(d => new RaceDistanceDto
+            {
+                Id = d.Id,
+                Name = d.Name,
+                DistanceMeters = d.DistanceMeters,
+                ElevationGainMeters = d.ElevationGainMeters,
+                Difficulty = d.Difficulty,
+                Surfaces = d.Surfaces.Select(s => new RaceSurfaceDto
+                {
+                    SurfaceId = s.SurfaceId,
+                    // A surface can't be deleted while in use, so a missing name shouldn't happen
+                    SurfaceName = surfaceNames.GetValueOrDefault(s.SurfaceId, ""),
+                    Percentage = s.Percentage
+                }).ToList(),
+                Map = d.Map is null ? null : new RaceMapDto { EmbedUrl = d.Map.EmbedUrl }
+            }).ToList();
+        }
     }
 
     private static IQueryable<EventDto> ToDto(IQueryable<Event> events)
@@ -156,6 +262,7 @@ public class EventRepository(TrsDbContext db) : IEventRepository
             EventType = EF.Property<EventType>(e, "EventType"),
             Name = e.Name,
             Slug = e.Slug,
+            Status = e.Status,
             StartAt = e.StartAt,
             EndAt = e.EndAt,
             OrganizationId = e.OrganizationId,
@@ -166,8 +273,13 @@ public class EventRepository(TrsDbContext db) : IEventRepository
             ProvinceName = e.Province != null ? e.Province.Name : null,
             MunicipalityId = e.MunicipalityId,
             MunicipalityName = e.Municipality != null ? e.Municipality.Name : null,
-            Distances = e is Race ? ((Race)e).Distances : null,
-            InformationLink = e is Race ? ((Race)e).InformationLink : null
+            Location = e.Location,
+            CategoryId = e is Race ? ((Race)e).CategoryId : null,
+            CategoryName = e is Race && ((Race)e).Category != null ? ((Race)e).Category!.Name : null,
+            InformationUrl = e is Race ? ((Race)e).InformationUrl : null,
+            RegistrationUrl = e is Race ? ((Race)e).RegistrationUrl : null,
+            DescriptionMarkdown = e is Race ? ((Race)e).DescriptionMarkdown : null,
+            Price = e is Trip ? ((Trip)e).Price : null
         });
     }
 }

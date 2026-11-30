@@ -29,5 +29,9 @@ public interface IEventRepository
     Task<EventDto> CreateRaceAsync(RaceInputDto input, EventLocation location, CancellationToken cancellationToken = default);
     // Returns false if there is no race with that id
     Task<bool> UpdateRaceAsync(int id, RaceInputDto input, EventLocation location, CancellationToken cancellationToken = default);
+
+    Task<EventDto> CreateTripAsync(TripInputDto input, EventLocation location, CancellationToken cancellationToken = default);
+    // Returns false if there is no trip with that id
+    Task<bool> UpdateTripAsync(int id, TripInputDto input, EventLocation location, CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
 }

@@ -17,7 +17,9 @@ namespace TRS_API.Controllers;
 public class EventController(
     IEventRepository events,
     IOrganizationRepository organizations,
-    IUserRepository users) : ControllerBase
+    IUserRepository users,
+    ISurfaceRepository surfaces,
+    IRaceCategoryRepository raceCategories) : ControllerBase
 {
     // Year and month filters follow Swedish local time, so an event at 00:30 on 1 June counts as June
     private static readonly TimeZoneInfo SwedishTime = TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
@@ -31,7 +33,7 @@ public class EventController(
     /// <param name="year">Only events in this year.</param>
     /// <param name="month">Only events in this month (1-12) of the given year.</param>
     /// <param name="countryId">Only events in this country.</param>
-    /// <param name="provinceId">Only events in this province.</param>
+    /// <param name="provinceId">Only events in this province, including events in its municipalities that also belong to another province.</param>
     /// <param name="municipalityId">Only events in this municipality.</param>
     /// <param name="eventType">Only events of this type, e.g. "Race".</param>
     /// <response code="200">The events.</response>
@@ -105,9 +107,10 @@ public class EventController(
     /// <remarks>
     /// The logged in user must be an approved member of the organization, or an admin.
     /// The country and province are filled in from the most specific location given.
+    /// Each distance's surface percentages may add up to at most 1 (100%).
     /// </remarks>
     /// <response code="201">The race was created.</response>
-    /// <response code="400">The request body is invalid, the organization does not exist, or the location is invalid.</response>
+    /// <response code="400">The request body is invalid, the organization does not exist, the location is invalid, or the race category or a surface does not exist.</response>
     /// <response code="403">The logged in user is not an approved member of the organization, nor an admin.</response>
     /// <response code="409">Another event already has that slug.</response>
     [HttpPost("races")]
@@ -119,46 +122,23 @@ public class EventController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> CreateRace(RaceInputDto dto, CancellationToken cancellationToken)
     {
-        if (User.GetUserId() is not { } userId)
+        if (await InvalidRaceReferencesProblemAsync(dto, cancellationToken) is { } problem)
         {
-            return Unauthorized();
+            return problem;
         }
 
-        if (await organizations.FindAsync(dto.OrganizationId, cancellationToken) is null)
-        {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"Organization {dto.OrganizationId} does not exist.");
-        }
-
-        if (!await CanEditAsync(dto.OrganizationId, userId, cancellationToken))
-        {
-            return Forbid();
-        }
-
-        var location = await events.ResolveLocationAsync(dto.CountryId, dto.ProvinceId, dto.MunicipalityId, cancellationToken);
-        if (location.Error is not null)
-        {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: location.Error);
-        }
-
-        try
-        {
-            var race = await events.CreateRaceAsync(dto, location, cancellationToken);
-            return CreatedAtAction(nameof(Get), new { id = race.Id }, race);
-        }
-        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
-        {
-            return Problem(statusCode: StatusCodes.Status409Conflict, title: "Another event already has that slug.");
-        }
+        return await CreateEventAsync(dto, location => events.CreateRaceAsync(dto, location, cancellationToken), cancellationToken);
     }
 
     /// <summary>Updates a race.</summary>
     /// <remarks>
     /// The logged in user must be an approved member of the race's organization, or an admin. Moving the race to
     /// another organization also requires being an approved member of that one.
+    /// The distances in the request replace all of the race's current distances.
     /// </remarks>
     /// <param name="id">The race's id.</param>
     /// <response code="200">The updated race.</response>
-    /// <response code="400">The request body is invalid, the organization does not exist, or the location is invalid.</response>
+    /// <response code="400">The request body is invalid, the organization does not exist, the location is invalid, or the race category or a surface does not exist.</response>
     /// <response code="403">The logged in user may not edit the race, or may not move it to that organization.</response>
     /// <response code="404">No race has that id.</response>
     /// <response code="409">Another event already has that slug.</response>
@@ -172,53 +152,57 @@ public class EventController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> UpdateRace(int id, RaceInputDto dto, CancellationToken cancellationToken)
     {
-        if (User.GetUserId() is not { } userId)
+        if (await InvalidRaceReferencesProblemAsync(dto, cancellationToken) is { } problem)
         {
-            return Unauthorized();
+            return problem;
         }
 
-        var existing = await events.FindAsync(id, cancellationToken);
-        if (existing is not { EventType: EventType.Race })
-        {
-            return NotFound();
-        }
+        return await UpdateEventAsync(id, EventType.Race, dto, location => events.UpdateRaceAsync(id, dto, location, cancellationToken), cancellationToken);
+    }
 
-        if (!await CanEditAsync(existing.OrganizationId, userId, cancellationToken))
-        {
-            return Forbid();
-        }
+    /// <summary>Creates a trip.</summary>
+    /// <remarks>
+    /// The logged in user must be an approved member of the organization, or an admin.
+    /// The country and province are filled in from the most specific location given.
+    /// </remarks>
+    /// <response code="201">The trip was created.</response>
+    /// <response code="400">The request body is invalid, the organization does not exist, or the location is invalid.</response>
+    /// <response code="403">The logged in user is not an approved member of the organization, nor an admin.</response>
+    /// <response code="409">Another event already has that slug.</response>
+    [HttpPost("trips")]
+    [Authorize]
+    [Consumes("application/json")]
+    [ProducesResponseType<EventDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public Task<IActionResult> CreateTrip(TripInputDto dto, CancellationToken cancellationToken)
+    {
+        return CreateEventAsync(dto, location => events.CreateTripAsync(dto, location, cancellationToken), cancellationToken);
+    }
 
-        if (dto.OrganizationId != existing.OrganizationId)
-        {
-            if (await organizations.FindAsync(dto.OrganizationId, cancellationToken) is null)
-            {
-                return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"Organization {dto.OrganizationId} does not exist.");
-            }
-            if (!await CanEditAsync(dto.OrganizationId, userId, cancellationToken))
-            {
-                return Forbid();
-            }
-        }
-
-        var location = await events.ResolveLocationAsync(dto.CountryId, dto.ProvinceId, dto.MunicipalityId, cancellationToken);
-        if (location.Error is not null)
-        {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: location.Error);
-        }
-
-        try
-        {
-            if (!await events.UpdateRaceAsync(id, dto, location, cancellationToken))
-            {
-                return NotFound();
-            }
-        }
-        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
-        {
-            return Problem(statusCode: StatusCodes.Status409Conflict, title: "Another event already has that slug.");
-        }
-
-        return Ok(await events.FindAsync(id, cancellationToken));
+    /// <summary>Updates a trip.</summary>
+    /// <remarks>
+    /// The logged in user must be an approved member of the trip's organization, or an admin. Moving the trip to
+    /// another organization also requires being an approved member of that one.
+    /// </remarks>
+    /// <param name="id">The trip's id.</param>
+    /// <response code="200">The updated trip.</response>
+    /// <response code="400">The request body is invalid, the organization does not exist, or the location is invalid.</response>
+    /// <response code="403">The logged in user may not edit the trip, or may not move it to that organization.</response>
+    /// <response code="404">No trip has that id.</response>
+    /// <response code="409">Another event already has that slug.</response>
+    [HttpPut("trips/{id:int}")]
+    [Authorize]
+    [Consumes("application/json")]
+    [ProducesResponseType<EventDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public Task<IActionResult> UpdateTrip(int id, TripInputDto dto, CancellationToken cancellationToken)
+    {
+        return UpdateEventAsync(id, EventType.Trip, dto, location => events.UpdateTripAsync(id, dto, location, cancellationToken), cancellationToken);
     }
 
     /// <summary>Deletes an event.</summary>
@@ -254,6 +238,110 @@ public class EventController(
         }
 
         return await events.DeleteAsync(id, cancellationToken) ? NoContent() : NotFound();
+    }
+
+    // Shared by the create endpoints of all event types: checks the organization, access and location, then creates
+    private async Task<IActionResult> CreateEventAsync(
+        EventInputDto dto, Func<EventLocation, Task<EventDto>> create, CancellationToken cancellationToken)
+    {
+        if (User.GetUserId() is not { } userId)
+        {
+            return Unauthorized();
+        }
+
+        if (await organizations.FindAsync(dto.OrganizationId, cancellationToken) is null)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"Organization {dto.OrganizationId} does not exist.");
+        }
+
+        if (!await CanEditAsync(dto.OrganizationId, userId, cancellationToken))
+        {
+            return Forbid();
+        }
+
+        var location = await events.ResolveLocationAsync(dto.CountryId, dto.ProvinceId, dto.MunicipalityId, cancellationToken);
+        if (location.Error is not null)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: location.Error);
+        }
+
+        try
+        {
+            var created = await create(location);
+            return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        {
+            return Problem(statusCode: StatusCodes.Status409Conflict, title: "Another event already has that slug.");
+        }
+    }
+
+    // Shared by the update endpoints of all event types. The event must exist and be of the given type.
+    private async Task<IActionResult> UpdateEventAsync(
+        int id, EventType eventType, EventInputDto dto, Func<EventLocation, Task<bool>> update, CancellationToken cancellationToken)
+    {
+        if (User.GetUserId() is not { } userId)
+        {
+            return Unauthorized();
+        }
+
+        var existing = await events.FindAsync(id, cancellationToken);
+        if (existing is null || existing.EventType != eventType)
+        {
+            return NotFound();
+        }
+
+        if (!await CanEditAsync(existing.OrganizationId, userId, cancellationToken))
+        {
+            return Forbid();
+        }
+
+        if (dto.OrganizationId != existing.OrganizationId)
+        {
+            if (await organizations.FindAsync(dto.OrganizationId, cancellationToken) is null)
+            {
+                return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"Organization {dto.OrganizationId} does not exist.");
+            }
+            if (!await CanEditAsync(dto.OrganizationId, userId, cancellationToken))
+            {
+                return Forbid();
+            }
+        }
+
+        var location = await events.ResolveLocationAsync(dto.CountryId, dto.ProvinceId, dto.MunicipalityId, cancellationToken);
+        if (location.Error is not null)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: location.Error);
+        }
+
+        try
+        {
+            if (!await update(location))
+            {
+                return NotFound();
+            }
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        {
+            return Problem(statusCode: StatusCodes.Status409Conflict, title: "Another event already has that slug.");
+        }
+
+        return Ok(await events.FindAsync(id, cancellationToken));
+    }
+
+    // Checks the category, and the surfaces: their ids are stored in jsonb without a foreign key
+    private async Task<IActionResult?> InvalidRaceReferencesProblemAsync(RaceInputDto dto, CancellationToken cancellationToken)
+    {
+        if (dto.CategoryId is { } categoryId && await raceCategories.FindAsync(categoryId, cancellationToken) is null)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"Race category {categoryId} does not exist.");
+        }
+
+        var surfaceIds = dto.Distances.SelectMany(d => d.Surfaces).Select(s => s.SurfaceId!.Value);
+        var missing = await surfaces.FindMissingAsync(surfaceIds, cancellationToken);
+        return missing.Count == 0
+            ? null
+            : Problem(statusCode: StatusCodes.Status400BadRequest, title: $"Surface {string.Join(", ", missing)} does not exist.");
     }
 
     // Approved members of any type, or admins
