@@ -12,4 +12,6 @@ public interface IRaceCategoryRepository
     Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
     // Whether any race has the category
     Task<bool> IsInUseAsync(int id, CancellationToken cancellationToken = default);
+    // The ids that don't exist
+    Task<List<int>> FindMissingAsync(IEnumerable<int> ids, CancellationToken cancellationToken = default);
 }

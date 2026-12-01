@@ -171,7 +171,7 @@ Content-Type: application/json
   "startAt": "2027-06-12T08:00:00+02:00",
   "endAt": "2027-06-13T18:00:00+02:00",
   "municipalityId": 230,
-  "categoryId": 2,
+  "categoryIds": [1, 2],
   "distances": [
     {
       "name": "Ultra 66K",
@@ -264,3 +264,30 @@ Authorization: Bearer {{AccessToken}}
 GET {{TRS_API_HostAddress}}/organization/all
 X-API-KEY: {{ApiKey}}
 Authorization: Bearer {{AccessToken}}
+
+### All uploaded media, newest first, 20 per page (admins only)
+GET {{TRS_API_HostAddress}}/media?page=1
+X-API-KEY: {{ApiKey}}
+Authorization: Bearer {{AccessToken}}
+
+### An organization's uploaded media, newest first, 20 per page (approved members or admins)
+GET {{TRS_API_HostAddress}}/media/organization/1?page=1
+X-API-KEY: {{ApiKey}}
+Authorization: Bearer {{AccessToken}}
+
+### Upload a photo or video for an organization (approved members or admins)
+POST {{TRS_API_HostAddress}}/media
+X-API-KEY: {{ApiKey}}
+Authorization: Bearer {{AccessToken}}
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="organizationId"
+
+1
+--boundary
+Content-Disposition: form-data; name="file"; filename="photo.jpg"
+Content-Type: image/jpeg
+
+< ./photo.jpg
+--boundary--

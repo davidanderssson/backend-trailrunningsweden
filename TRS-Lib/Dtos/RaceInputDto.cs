@@ -4,10 +4,10 @@ namespace TRS_Lib.Dtos;
 
 public class RaceInputDto : EventInputDto
 {
-    /// <summary>The id of a race category from GET /racecategory.</summary>
-    /// <example>2</example>
-    [Range(1, int.MaxValue)]
-    public int? CategoryId { get; set; }
+    /// <summary>Ids of race categories from GET /racecategory. An update replaces all of them; duplicates are ignored.</summary>
+    /// <example>[1, 2]</example>
+    [MaxLength(20)]
+    public List<int> CategoryIds { get; set; } = [];
 
     /// <summary>The race's distances, in the order they should be shown. An update replaces all of them.</summary>
     [MaxLength(50)]

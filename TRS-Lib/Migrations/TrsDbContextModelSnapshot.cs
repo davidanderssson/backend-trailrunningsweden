@@ -5304,6 +5304,21 @@ namespace TRS_Lib.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TRS_Lib.Models.RaceCategoryLink", b =>
+                {
+                    b.Property<int>("RaceId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("RaceId", "CategoryId");
+
+                    b.HasIndex("CategoryId");
+
+                    b.ToTable("RaceCategoryLinks");
+                });
+
             modelBuilder.Entity("TRS_Lib.Models.RaceDistance", b =>
                 {
                     b.Property<int>("Id")
@@ -5459,6 +5474,42 @@ namespace TRS_Lib.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TRS_Lib.Models.UploadedMedia", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("MediaUrl")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UploadedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("UploadedByUserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("UploadedByUserId");
+
+                    b.ToTable("UploadedMedia");
+                });
+
             modelBuilder.Entity("TRS_Lib.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -5497,9 +5548,6 @@ namespace TRS_Lib.Migrations
                 {
                     b.HasBaseType("TRS_Lib.Models.Event");
 
-                    b.Property<int?>("CategoryId")
-                        .HasColumnType("integer");
-
                     b.Property<string>("DescriptionMarkdown")
                         .HasColumnType("text");
 
@@ -5510,8 +5558,6 @@ namespace TRS_Lib.Migrations
                     b.Property<string>("RegistrationUrl")
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)");
-
-                    b.HasIndex("CategoryId");
 
                     b.ToTable(t =>
                         {
@@ -5667,6 +5713,25 @@ namespace TRS_Lib.Migrations
                     b.Navigation("Country");
                 });
 
+            modelBuilder.Entity("TRS_Lib.Models.RaceCategoryLink", b =>
+                {
+                    b.HasOne("TRS_Lib.Models.RaceCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TRS_Lib.Models.Race", "Race")
+                        .WithMany("CategoryLinks")
+                        .HasForeignKey("RaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Race");
+                });
+
             modelBuilder.Entity("TRS_Lib.Models.RaceDistance", b =>
                 {
                     b.HasOne("TRS_Lib.Models.Race", "Race")
@@ -5689,14 +5754,22 @@ namespace TRS_Lib.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("TRS_Lib.Models.Race", b =>
+            modelBuilder.Entity("TRS_Lib.Models.UploadedMedia", b =>
                 {
-                    b.HasOne("TRS_Lib.Models.RaceCategory", "Category")
+                    b.HasOne("TRS_Lib.Models.Organization", "Organization")
                         .WithMany()
-                        .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
-                    b.Navigation("Category");
+                    b.HasOne("TRS_Lib.Models.User", "UploadedBy")
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Organization");
+
+                    b.Navigation("UploadedBy");
                 });
 
             modelBuilder.Entity("TRS_Lib.Models.Municipality", b =>
@@ -5706,6 +5779,8 @@ namespace TRS_Lib.Migrations
 
             modelBuilder.Entity("TRS_Lib.Models.Race", b =>
                 {
+                    b.Navigation("CategoryLinks");
+
                     b.Navigation("Distances");
                 });
 #pragma warning restore 612, 618

@@ -21,7 +21,9 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
     public DbSet<RaceDistance> RaceDistances => Set<RaceDistance>();
     public DbSet<Surface> Surfaces => Set<Surface>();
     public DbSet<RaceCategory> RaceCategories => Set<RaceCategory>();
+    public DbSet<RaceCategoryLink> RaceCategoryLinks => Set<RaceCategoryLink>();
     public DbSet<FavouriteEvent> FavouriteEvents => Set<FavouriteEvent>();
+    public DbSet<UploadedMedia> UploadedMedia => Set<UploadedMedia>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -121,11 +123,21 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
             race.Property(r => r.InformationUrl).HasMaxLength(2048);
             race.Property(r => r.RegistrationUrl).HasMaxLength(2048);
             // DescriptionMarkdown has no max length (text)
-            // A category with races can't be deleted until the races are moved to another category
-            race.HasOne(r => r.Category)
+        });
+
+        // Removed together with the race. A category with races can't be deleted until the races no longer use it
+        modelBuilder.Entity<RaceCategoryLink>(link =>
+        {
+            link.HasKey(l => new { l.RaceId, l.CategoryId });
+            link.HasOne(l => l.Race)
+                .WithMany(r => r.CategoryLinks)
+                .HasForeignKey(l => l.RaceId)
+                .OnDelete(DeleteBehavior.Cascade);
+            link.HasOne(l => l.Category)
                 .WithMany()
-                .HasForeignKey(r => r.CategoryId)
+                .HasForeignKey(l => l.CategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
+            link.HasIndex(l => l.CategoryId);
         });
 
         // Removed together with the user or the event
@@ -141,6 +153,24 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
                 .HasForeignKey(f => f.EventId)
                 .OnDelete(DeleteBehavior.Cascade);
             favourite.HasIndex(f => f.EventId);
+        });
+
+        // Removed together with the organization; kept when the uploader is deleted
+        modelBuilder.Entity<UploadedMedia>(media =>
+        {
+            media.HasKey(m => m.Id);
+            media.HasOne(m => m.Organization)
+                .WithMany()
+                .HasForeignKey(m => m.OrganizationId)
+                .OnDelete(DeleteBehavior.Cascade);
+            media.HasIndex(m => m.OrganizationId);
+            media.HasOne(m => m.UploadedBy)
+                .WithMany()
+                .HasForeignKey(m => m.UploadedByUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+            media.HasIndex(m => m.UploadedByUserId);
+            media.Property(m => m.MediaType).HasConversion<string>().HasMaxLength(20);
+            media.Property(m => m.MediaUrl).HasMaxLength(2048);
         });
 
         modelBuilder.Entity<RaceCategory>(category =>

@@ -56,13 +56,8 @@ public class EventDto
     /// <example>Start vid Bollstabruks kyrka</example>
     public string? Location { get; set; }
 
-    /// <summary>Races only.</summary>
-    /// <example>2</example>
-    public int? CategoryId { get; set; }
-
-    /// <summary>Races only.</summary>
-    /// <example>Ultra</example>
-    public string? CategoryName { get; set; }
+    /// <summary>Races only. The race's categories, sorted by name.</summary>
+    public List<RaceCategoryDto>? Categories { get; set; }
 
     /// <summary>Races only. The race's distances, in the order they were entered.</summary>
     public List<RaceDistanceDto>? Distances { get; set; }

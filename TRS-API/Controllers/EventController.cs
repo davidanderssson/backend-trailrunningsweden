@@ -329,12 +329,13 @@ public class EventController(
         return Ok(await events.FindAsync(id, cancellationToken));
     }
 
-    // Checks the category, and the surfaces: their ids are stored in jsonb without a foreign key
+    // Checks the categories, and the surfaces: their ids are stored in jsonb without a foreign key
     private async Task<IActionResult?> InvalidRaceReferencesProblemAsync(RaceInputDto dto, CancellationToken cancellationToken)
     {
-        if (dto.CategoryId is { } categoryId && await raceCategories.FindAsync(categoryId, cancellationToken) is null)
+        var missingCategories = await raceCategories.FindMissingAsync(dto.CategoryIds, cancellationToken);
+        if (missingCategories.Count > 0)
         {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"Race category {categoryId} does not exist.");
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"Race category {string.Join(", ", missingCategories)} does not exist.");
         }
 
         var surfaceIds = dto.Distances.SelectMany(d => d.Surfaces).Select(s => s.SurfaceId!.Value);

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using TRS_Lib.Data;
 using TRS_Lib.Dtos;
@@ -7,6 +8,8 @@ namespace TRS_Lib.Repositories;
 
 public class EventRepository(TrsDbContext db) : IEventRepository
 {
+    private static readonly StringComparer SwedishOrder = StringComparer.Create(CultureInfo.GetCultureInfo("sv-SE"), ignoreCase: true);
+
     public async Task<List<EventDto>> ListAsync(EventFilter filter, CancellationToken cancellationToken = default)
     {
         var events = db.Events.AsQueryable();
@@ -45,7 +48,7 @@ public class EventRepository(TrsDbContext db) : IEventRepository
         }
 
         var list = await ToDto(events.OrderBy(e => e.StartAt).ThenBy(e => e.Name)).ToListAsync(cancellationToken);
-        await AddDistancesAsync(list, cancellationToken);
+        await AddRaceDetailsAsync(list, cancellationToken);
         return list;
     }
 
@@ -53,21 +56,21 @@ public class EventRepository(TrsDbContext db) : IEventRepository
     {
         var favourites = db.Events.Where(e => db.FavouriteEvents.Any(f => f.UserId == userId && f.EventId == e.Id));
         var list = await ToDto(favourites.OrderBy(e => e.StartAt).ThenBy(e => e.Name)).ToListAsync(cancellationToken);
-        await AddDistancesAsync(list, cancellationToken);
+        await AddRaceDetailsAsync(list, cancellationToken);
         return list;
     }
 
     public async Task<EventDto?> FindAsync(int id, CancellationToken cancellationToken = default)
     {
         var found = await ToDto(db.Events.Where(e => e.Id == id)).FirstOrDefaultAsync(cancellationToken);
-        await AddDistancesAsync(found, cancellationToken);
+        await AddRaceDetailsAsync(found, cancellationToken);
         return found;
     }
 
     public async Task<EventDto?> FindBySlugAsync(string slug, CancellationToken cancellationToken = default)
     {
         var found = await ToDto(db.Events.Where(e => e.Slug == slug)).FirstOrDefaultAsync(cancellationToken);
-        await AddDistancesAsync(found, cancellationToken);
+        await AddRaceDetailsAsync(found, cancellationToken);
         return found;
     }
 
@@ -131,7 +134,7 @@ public class EventRepository(TrsDbContext db) : IEventRepository
 
     public Task<bool> UpdateRaceAsync(int id, RaceInputDto input, EventLocation location, CancellationToken cancellationToken = default)
     {
-        return UpdateAsync(db.Races.Include(r => r.Distances), id, input, location, ApplyRace, cancellationToken);
+        return UpdateAsync(db.Races.Include(r => r.Distances).Include(r => r.CategoryLinks), id, input, location, ApplyRace, cancellationToken);
     }
 
     public Task<EventDto> CreateTripAsync(TripInputDto input, EventLocation location, CancellationToken cancellationToken = default)
@@ -208,7 +211,12 @@ public class EventRepository(TrsDbContext db) : IEventRepository
             Surfaces = d.Surfaces.Select(s => new RaceSurface { SurfaceId = s.SurfaceId!.Value, Percentage = s.Percentage!.Value }).ToList(),
             Map = d.Map is null ? null : new RaceMap { EmbedUrl = d.Map.EmbedUrl }
         }));
-        race.CategoryId = input.CategoryId;
+        // Keeps the links that stay, so the same key isn't deleted and inserted again
+        var categoryIds = input.CategoryIds.Distinct().ToList();
+        race.CategoryLinks.RemoveAll(l => !categoryIds.Contains(l.CategoryId));
+        race.CategoryLinks.AddRange(categoryIds
+            .Where(id => !race.CategoryLinks.Any(l => l.CategoryId == id))
+            .Select(id => new RaceCategoryLink { CategoryId = id }));
         race.InformationUrl = input.InformationUrl;
         race.RegistrationUrl = input.RegistrationUrl;
         race.DescriptionMarkdown = input.DescriptionMarkdown;
@@ -219,13 +227,13 @@ public class EventRepository(TrsDbContext db) : IEventRepository
         trip.Price = input.Price;
     }
 
-    private Task AddDistancesAsync(EventDto? found, CancellationToken cancellationToken)
+    private Task AddRaceDetailsAsync(EventDto? found, CancellationToken cancellationToken)
     {
-        return found is null ? Task.CompletedTask : AddDistancesAsync([found], cancellationToken);
+        return found is null ? Task.CompletedTask : AddRaceDetailsAsync([found], cancellationToken);
     }
 
-    // Distances are loaded separately: the surfaces are jsonb and their names come from the Surfaces table
-    private async Task AddDistancesAsync(List<EventDto> list, CancellationToken cancellationToken)
+    // Distances and categories are loaded separately: the surfaces are jsonb and their names come from the Surfaces table
+    private async Task AddRaceDetailsAsync(List<EventDto> list, CancellationToken cancellationToken)
     {
         var races = list.Where(e => e.EventType == EventType.Race).ToList();
         if (races.Count == 0)
@@ -240,9 +248,15 @@ public class EventRepository(TrsDbContext db) : IEventRepository
             .ToListAsync(cancellationToken);
         var surfaceNames = await db.Surfaces.ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
         var byRace = distances.ToLookup(d => d.RaceId);
+        var categories = (await db.RaceCategoryLinks
+            .Where(l => raceIds.Contains(l.RaceId))
+            .Select(l => new { l.RaceId, Category = new RaceCategoryDto { Id = l.CategoryId, Name = l.Category!.Name } })
+            .ToListAsync(cancellationToken))
+            .ToLookup(l => l.RaceId, l => l.Category);
 
         foreach (var race in races)
         {
+            race.Categories = categories[race.Id].OrderBy(c => c.Name, SwedishOrder).ToList();
             race.Distances = byRace[race.Id].Select(d => new RaceDistanceDto
             {
                 Id = d.Id,
@@ -282,8 +296,6 @@ public class EventRepository(TrsDbContext db) : IEventRepository
             MunicipalityId = e.MunicipalityId,
             MunicipalityName = e.Municipality != null ? e.Municipality.Name : null,
             Location = e.Location,
-            CategoryId = e is Race ? ((Race)e).CategoryId : null,
-            CategoryName = e is Race && ((Race)e).Category != null ? ((Race)e).Category!.Name : null,
             InformationUrl = e is Race ? ((Race)e).InformationUrl : null,
             RegistrationUrl = e is Race ? ((Race)e).RegistrationUrl : null,
             DescriptionMarkdown = e is Race ? ((Race)e).DescriptionMarkdown : null,

@@ -52,6 +52,13 @@ public class RaceCategoryRepository(TrsDbContext db) : IRaceCategoryRepository
 
     public Task<bool> IsInUseAsync(int id, CancellationToken cancellationToken = default)
     {
-        return db.Races.AnyAsync(r => r.CategoryId == id, cancellationToken);
+        return db.RaceCategoryLinks.AnyAsync(l => l.CategoryId == id, cancellationToken);
+    }
+
+    public async Task<List<int>> FindMissingAsync(IEnumerable<int> ids, CancellationToken cancellationToken = default)
+    {
+        var wanted = ids.Distinct().ToList();
+        var existing = await db.RaceCategories.Where(c => wanted.Contains(c.Id)).Select(c => c.Id).ToListAsync(cancellationToken);
+        return wanted.Except(existing).ToList();
     }
 }
