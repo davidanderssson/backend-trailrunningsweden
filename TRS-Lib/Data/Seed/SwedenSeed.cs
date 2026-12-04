@@ -22,15 +22,22 @@ public static class SwedenSeed
         "Göteborg", "Stockholm"
     ];
 
-    // The city and the suburbs grown together with it; towns with their own identity are left out
-    private static readonly (string Province, string[] Municipalities)[] CityProvinceMunicipalities =
+    // The municipalities of the city provinces, grouped by the landskap they also belong to. A municipality listed
+    // under two landskap (e.g. Göteborg in Bohuslän and Västergötland) is linked to both.
+    private static readonly (string CityProvince, string Landskap, string[] Municipalities)[] CityProvinceMunicipalities =
     [
-        ("Göteborg", ["Göteborg", "Mölndal", "Partille", "Härryda", "Lerum", "Kungälv", "Öckerö", "Ale", "Kungsbacka"]),
-        ("Stockholm",
+        ("Göteborg", "Halland", ["Kungsbacka", "Mölndal"]),
+        ("Göteborg", "Bohuslän", ["Göteborg", "Kungälv", "Lilla Edet", "Stenungsund", "Tjörn", "Öckerö"]),
+        ("Göteborg", "Västergötland", ["Ale", "Alingsås", "Göteborg", "Härryda", "Lerum", "Lilla Edet", "Mölndal", "Partille"]),
+        ("Stockholm", "Södermanland",
         [
-            "Stockholm", "Solna", "Sundbyberg", "Lidingö", "Danderyd", "Täby", "Sollentuna", "Järfälla", "Upplands Väsby",
-            "Upplands-Bro", "Vallentuna", "Österåker", "Vaxholm", "Ekerö", "Värmdö", "Huddinge", "Botkyrka", "Salem",
-            "Haninge", "Tyresö", "Nacka"
+            "Botkyrka", "Haninge", "Huddinge", "Nacka", "Nykvarn", "Nynäshamn", "Salem", "Stockholm", "Södertälje", "Tyresö",
+            "Värmdö"
+        ]),
+        ("Stockholm", "Uppland",
+        [
+            "Danderyd", "Ekerö", "Järfälla", "Lidingö", "Nacka", "Norrtälje", "Sigtuna", "Sollentuna", "Solna", "Stockholm",
+            "Sundbyberg", "Täby", "Upplands Väsby", "Upplands-Bro", "Vallentuna", "Vaxholm", "Värmdö", "Österåker"
         ])
     ];
 
@@ -185,21 +192,25 @@ public static class SwedenSeed
             };
         });
 
-    // Each municipality's main province, plus the city provinces
+    // Each municipality's main province, plus the city provinces and the landskap their municipalities lie in
     public static IEnumerable<MunicipalityProvince> GetMunicipalityProvinces()
     {
         var municipalities = GetMunicipalities().ToList();
-        var main = municipalities.Select(m => new MunicipalityProvince { MunicipalityId = m.Id, ProvinceId = m.ProvinceId });
-        var city = CityProvinceMunicipalities.SelectMany(city =>
+        var main = municipalities.Select(m => (MunicipalityId: m.Id, m.ProvinceId));
+        var city = CityProvinceMunicipalities.SelectMany(group => group.Municipalities.SelectMany(name =>
         {
-            var provinceId = Array.IndexOf(Provinces, city.Province) + 1;
-            return city.Municipalities.Select(name => new MunicipalityProvince
-            {
-                MunicipalityId = municipalities.SingleOrDefault(m => m.Name == name)?.Id
-                    ?? throw new InvalidOperationException($"Unknown municipality '{name}'."),
-                ProvinceId = provinceId
-            });
-        });
-        return main.Concat(city);
+            var municipalityId = municipalities.SingleOrDefault(m => m.Name == name)?.Id
+                ?? throw new InvalidOperationException($"Unknown municipality '{name}'.");
+            return new[] { (municipalityId, ProvinceId(group.CityProvince)), (municipalityId, ProvinceId(group.Landskap)) };
+        }));
+        return main.Concat(city)
+            .Distinct()
+            .Select(link => new MunicipalityProvince { MunicipalityId = link.Item1, ProvinceId = link.Item2 });
+    }
+
+    private static int ProvinceId(string name)
+    {
+        var index = Array.IndexOf(Provinces, name);
+        return index >= 0 ? index + 1 : throw new InvalidOperationException($"Unknown province '{name}'.");
     }
 }

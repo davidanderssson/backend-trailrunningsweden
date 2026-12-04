@@ -4852,7 +4852,7 @@ namespace TRS_Lib.Migrations
                         },
                         new
                         {
-                            MunicipalityId = 165,
+                            MunicipalityId = 134,
                             ProvinceId = 26
                         },
                         new
@@ -4862,22 +4862,42 @@ namespace TRS_Lib.Migrations
                         },
                         new
                         {
-                            MunicipalityId = 136,
+                            MunicipalityId = 166,
+                            ProvinceId = 3
+                        },
+                        new
+                        {
+                            MunicipalityId = 165,
                             ProvinceId = 26
                         },
                         new
                         {
-                            MunicipalityId = 135,
-                            ProvinceId = 26
-                        },
-                        new
-                        {
-                            MunicipalityId = 147,
-                            ProvinceId = 26
+                            MunicipalityId = 165,
+                            ProvinceId = 9
                         },
                         new
                         {
                             MunicipalityId = 167,
+                            ProvinceId = 26
+                        },
+                        new
+                        {
+                            MunicipalityId = 157,
+                            ProvinceId = 26
+                        },
+                        new
+                        {
+                            MunicipalityId = 157,
+                            ProvinceId = 9
+                        },
+                        new
+                        {
+                            MunicipalityId = 138,
+                            ProvinceId = 26
+                        },
+                        new
+                        {
+                            MunicipalityId = 139,
                             ProvinceId = 26
                         },
                         new
@@ -4892,12 +4912,127 @@ namespace TRS_Lib.Migrations
                         },
                         new
                         {
-                            MunicipalityId = 134,
+                            MunicipalityId = 173,
                             ProvinceId = 26
                         },
                         new
                         {
+                            MunicipalityId = 135,
+                            ProvinceId = 26
+                        },
+                        new
+                        {
+                            MunicipalityId = 147,
+                            ProvinceId = 26
+                        },
+                        new
+                        {
+                            MunicipalityId = 136,
+                            ProvinceId = 26
+                        },
+                        new
+                        {
+                            MunicipalityId = 8,
+                            ProvinceId = 27
+                        },
+                        new
+                        {
+                            MunicipalityId = 10,
+                            ProvinceId = 27
+                        },
+                        new
+                        {
+                            MunicipalityId = 7,
+                            ProvinceId = 27
+                        },
+                        new
+                        {
+                            MunicipalityId = 19,
+                            ProvinceId = 27
+                        },
+                        new
+                        {
+                            MunicipalityId = 13,
+                            ProvinceId = 27
+                        },
+                        new
+                        {
+                            MunicipalityId = 26,
+                            ProvinceId = 27
+                        },
+                        new
+                        {
+                            MunicipalityId = 9,
+                            ProvinceId = 27
+                        },
+                        new
+                        {
                             MunicipalityId = 17,
+                            ProvinceId = 27
+                        },
+                        new
+                        {
+                            MunicipalityId = 17,
+                            ProvinceId = 14
+                        },
+                        new
+                        {
+                            MunicipalityId = 18,
+                            ProvinceId = 27
+                        },
+                        new
+                        {
+                            MunicipalityId = 11,
+                            ProvinceId = 27
+                        },
+                        new
+                        {
+                            MunicipalityId = 4,
+                            ProvinceId = 27
+                        },
+                        new
+                        {
+                            MunicipalityId = 4,
+                            ProvinceId = 14
+                        },
+                        new
+                        {
+                            MunicipalityId = 15,
+                            ProvinceId = 27
+                        },
+                        new
+                        {
+                            MunicipalityId = 6,
+                            ProvinceId = 27
+                        },
+                        new
+                        {
+                            MunicipalityId = 5,
+                            ProvinceId = 27
+                        },
+                        new
+                        {
+                            MunicipalityId = 22,
+                            ProvinceId = 27
+                        },
+                        new
+                        {
+                            MunicipalityId = 19,
+                            ProvinceId = 15
+                        },
+                        new
+                        {
+                            MunicipalityId = 24,
+                            ProvinceId = 27
+                        },
+                        new
+                        {
+                            MunicipalityId = 25,
+                            ProvinceId = 27
+                        },
+                        new
+                        {
+                            MunicipalityId = 16,
                             ProvinceId = 27
                         },
                         new
@@ -4912,27 +5047,7 @@ namespace TRS_Lib.Migrations
                         },
                         new
                         {
-                            MunicipalityId = 22,
-                            ProvinceId = 27
-                        },
-                        new
-                        {
-                            MunicipalityId = 15,
-                            ProvinceId = 27
-                        },
-                        new
-                        {
                             MunicipalityId = 14,
-                            ProvinceId = 27
-                        },
-                        new
-                        {
-                            MunicipalityId = 16,
-                            ProvinceId = 27
-                        },
-                        new
-                        {
-                            MunicipalityId = 5,
                             ProvinceId = 27
                         },
                         new
@@ -4952,52 +5067,12 @@ namespace TRS_Lib.Migrations
                         },
                         new
                         {
-                            MunicipalityId = 3,
-                            ProvinceId = 27
-                        },
-                        new
-                        {
                             MunicipalityId = 23,
                             ProvinceId = 27
                         },
                         new
                         {
-                            MunicipalityId = 6,
-                            ProvinceId = 27
-                        },
-                        new
-                        {
-                            MunicipalityId = 4,
-                            ProvinceId = 27
-                        },
-                        new
-                        {
-                            MunicipalityId = 7,
-                            ProvinceId = 27
-                        },
-                        new
-                        {
-                            MunicipalityId = 8,
-                            ProvinceId = 27
-                        },
-                        new
-                        {
-                            MunicipalityId = 9,
-                            ProvinceId = 27
-                        },
-                        new
-                        {
-                            MunicipalityId = 10,
-                            ProvinceId = 27
-                        },
-                        new
-                        {
-                            MunicipalityId = 11,
-                            ProvinceId = 27
-                        },
-                        new
-                        {
-                            MunicipalityId = 19,
+                            MunicipalityId = 3,
                             ProvinceId = 27
                         });
                 });

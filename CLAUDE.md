@@ -33,5 +33,6 @@
 - On Railway the app connects using the `DATABASE_URL` variable (converted in `TRS-Lib/Data/DatabaseUrl.cs`). `ConnectionStrings:Default` takes precedence when set (locally via appsettings.Development.json). Don't ask for new Railway variables when an existing one can be used.
 - Migrations live in `TRS-Lib/Migrations`:
   `dotnet ef migrations add <Name> --project TRS-Lib --startup-project TRS-API --output-dir Migrations`
-- Apply through an SSH tunnel (the database has no public address):
-  `railway connect trs-db --tunnel-only --port 15432 --project 259ef35e-d6c9-4b5c-81e6-10ba15c35813 --environment production`
+- The database has no public address, and `railway connect --tunnel-only` no longer works (Railway refuses port forwarding without a shell). Apply migrations by generating the SQL and running it with psql inside the `trs-db` container (needs the SSH key loaded in ssh-agent):
+  `dotnet ef migrations script <LastApplied> --project TRS-Lib --startup-project TRS-API > up.sql`
+  `railway ssh --service trs-db --project 259ef35e-d6c9-4b5c-81e6-10ba15c35813 --environment production -- 'psql -U "$PGUSER" -d "$PGDATABASE" -v ON_ERROR_STOP=1' < up.sql`
