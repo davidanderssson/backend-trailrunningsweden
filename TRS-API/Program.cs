@@ -34,6 +34,7 @@ builder.Services.AddScoped<IRaceCategoryRepository, RaceCategoryRepository>();
 builder.Services.AddScoped<IFavouriteEventRepository, FavouriteEventRepository>();
 builder.Services.AddScoped<IUploadedMediaRepository, UploadedMediaRepository>();
 builder.Services.AddScoped<IBrandRepository, BrandRepository>();
+builder.Services.AddScoped<IRaceRepository, RaceRepository>();
 builder.Services.AddScoped<IEquipmentRepository, EquipmentRepository>();
 builder.Services.AddSingleton<IMediaStorage>(new S3MediaStorage(S3Settings.FromConfiguration(builder.Configuration)));
 

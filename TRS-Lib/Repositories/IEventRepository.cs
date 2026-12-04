@@ -11,7 +11,8 @@ public record EventFilter(
     int? CountryId = null,
     int? ProvinceId = null,
     int? MunicipalityId = null,
-    EventType? EventType = null);
+    EventType? EventType = null,
+    int? RaceId = null);
 
 // A checked location: the levels above the most specific one are filled in, or Error says what is wrong
 public record EventLocation(int? CountryId, int? ProvinceId, int? MunicipalityId, string? Error = null);
@@ -28,9 +29,9 @@ public interface IEventRepository
 
     Task<EventLocation> ResolveLocationAsync(int? countryId, int? provinceId, int? municipalityId, CancellationToken cancellationToken = default);
 
-    Task<EventDto> CreateRaceAsync(RaceInputDto input, EventLocation location, CancellationToken cancellationToken = default);
-    // Returns false if there is no race with that id
-    Task<bool> UpdateRaceAsync(int id, RaceInputDto input, EventLocation location, CancellationToken cancellationToken = default);
+    Task<EventDto> CreateRaceEditionAsync(RaceEditionInputDto input, EventLocation location, CancellationToken cancellationToken = default);
+    // Returns false if there is no race edition with that id
+    Task<bool> UpdateRaceEditionAsync(int id, RaceEditionInputDto input, EventLocation location, CancellationToken cancellationToken = default);
 
     Task<EventDto> CreateTripAsync(TripInputDto input, EventLocation location, CancellationToken cancellationToken = default);
     // Returns false if there is no trip with that id

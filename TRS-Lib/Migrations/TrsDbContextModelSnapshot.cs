@@ -1378,6 +1378,8 @@ namespace TRS_Lib.Migrations
                     b.ToTable("Events", null, t =>
                         {
                             t.HasCheckConstraint("CK_Events_EndAt_After_StartAt", "\"EndAt\" IS NULL OR \"EndAt\" >= \"StartAt\"");
+
+                            t.HasCheckConstraint("CK_Events_RaceEdition_Has_Race", "\"EventType\" <> 'RaceEdition' OR \"RaceId\" IS NOT NULL");
                         });
 
                     b.HasDiscriminator<string>("EventType");
@@ -5425,6 +5427,24 @@ namespace TRS_Lib.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TRS_Lib.Models.Race", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Races");
+                });
+
             modelBuilder.Entity("TRS_Lib.Models.RaceCategory", b =>
                 {
                     b.Property<int>("Id")
@@ -5460,13 +5480,13 @@ namespace TRS_Lib.Migrations
 
             modelBuilder.Entity("TRS_Lib.Models.RaceCategoryLink", b =>
                 {
-                    b.Property<int>("RaceId")
+                    b.Property<int>("RaceEditionId")
                         .HasColumnType("integer");
 
                     b.Property<int>("CategoryId")
                         .HasColumnType("integer");
 
-                    b.HasKey("RaceId", "CategoryId");
+                    b.HasKey("RaceEditionId", "CategoryId");
 
                     b.HasIndex("CategoryId");
 
@@ -5495,7 +5515,7 @@ namespace TRS_Lib.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<int>("RaceId")
+                    b.Property<int>("RaceEditionId")
                         .HasColumnType("integer");
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Map", "TRS_Lib.Models.RaceDistance.Map#RaceMap", b1 =>
@@ -5522,7 +5542,7 @@ namespace TRS_Lib.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("RaceId");
+                    b.HasIndex("RaceEditionId");
 
                     b.ToTable("RaceDistances");
                 });
@@ -5708,7 +5728,7 @@ namespace TRS_Lib.Migrations
                     b.HasDiscriminator().HasValue("Shoe");
                 });
 
-            modelBuilder.Entity("TRS_Lib.Models.Race", b =>
+            modelBuilder.Entity("TRS_Lib.Models.RaceEdition", b =>
                 {
                     b.HasBaseType("TRS_Lib.Models.Event");
 
@@ -5719,16 +5739,23 @@ namespace TRS_Lib.Migrations
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)");
 
+                    b.Property<int>("RaceId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("RegistrationUrl")
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)");
 
+                    b.HasIndex("RaceId");
+
                     b.ToTable(t =>
                         {
                             t.HasCheckConstraint("CK_Events_EndAt_After_StartAt", "\"EndAt\" IS NULL OR \"EndAt\" >= \"StartAt\"");
+
+                            t.HasCheckConstraint("CK_Events_RaceEdition_Has_Race", "\"EventType\" <> 'RaceEdition' OR \"RaceId\" IS NOT NULL");
                         });
 
-                    b.HasDiscriminator().HasValue("Race");
+                    b.HasDiscriminator().HasValue("RaceEdition");
                 });
 
             modelBuilder.Entity("TRS_Lib.Models.Trip", b =>
@@ -5742,6 +5769,8 @@ namespace TRS_Lib.Migrations
                     b.ToTable(t =>
                         {
                             t.HasCheckConstraint("CK_Events_EndAt_After_StartAt", "\"EndAt\" IS NULL OR \"EndAt\" >= \"StartAt\"");
+
+                            t.HasCheckConstraint("CK_Events_RaceEdition_Has_Race", "\"EventType\" <> 'RaceEdition' OR \"RaceId\" IS NOT NULL");
                         });
 
                     b.HasDiscriminator().HasValue("Trip");
@@ -5896,26 +5925,26 @@ namespace TRS_Lib.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("TRS_Lib.Models.Race", "Race")
+                    b.HasOne("TRS_Lib.Models.RaceEdition", "RaceEdition")
                         .WithMany("CategoryLinks")
-                        .HasForeignKey("RaceId")
+                        .HasForeignKey("RaceEditionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Category");
 
-                    b.Navigation("Race");
+                    b.Navigation("RaceEdition");
                 });
 
             modelBuilder.Entity("TRS_Lib.Models.RaceDistance", b =>
                 {
-                    b.HasOne("TRS_Lib.Models.Race", "Race")
+                    b.HasOne("TRS_Lib.Models.RaceEdition", "RaceEdition")
                         .WithMany("Distances")
-                        .HasForeignKey("RaceId")
+                        .HasForeignKey("RaceEditionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Race");
+                    b.Navigation("RaceEdition");
                 });
 
             modelBuilder.Entity("TRS_Lib.Models.RefreshToken", b =>
@@ -5947,12 +5976,28 @@ namespace TRS_Lib.Migrations
                     b.Navigation("UploadedBy");
                 });
 
+            modelBuilder.Entity("TRS_Lib.Models.RaceEdition", b =>
+                {
+                    b.HasOne("TRS_Lib.Models.Race", "Race")
+                        .WithMany("Editions")
+                        .HasForeignKey("RaceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Race");
+                });
+
             modelBuilder.Entity("TRS_Lib.Models.Municipality", b =>
                 {
                     b.Navigation("ProvinceLinks");
                 });
 
             modelBuilder.Entity("TRS_Lib.Models.Race", b =>
+                {
+                    b.Navigation("Editions");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.RaceEdition", b =>
                 {
                     b.Navigation("CategoryLinks");
 

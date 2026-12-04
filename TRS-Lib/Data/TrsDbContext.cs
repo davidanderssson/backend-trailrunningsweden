@@ -17,6 +17,7 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
     public DbSet<MunicipalityProvince> MunicipalityProvinces => Set<MunicipalityProvince>();
     public DbSet<Event> Events => Set<Event>();
     public DbSet<Race> Races => Set<Race>();
+    public DbSet<RaceEdition> RaceEditions => Set<RaceEdition>();
     public DbSet<Trip> Trips => Set<Trip>();
     public DbSet<RaceDistance> RaceDistances => Set<RaceDistance>();
     public DbSet<Surface> Surfaces => Set<Surface>();
@@ -89,10 +90,14 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
         modelBuilder.Entity<Event>(eventEntity =>
         {
             eventEntity.ToTable("Events", table =>
-                table.HasCheckConstraint("CK_Events_EndAt_After_StartAt", "\"EndAt\" IS NULL OR \"EndAt\" >= \"StartAt\""));
+            {
+                table.HasCheckConstraint("CK_Events_EndAt_After_StartAt", "\"EndAt\" IS NULL OR \"EndAt\" >= \"StartAt\"");
+                // RaceId is nullable because other event types share the table, but every race edition has one
+                table.HasCheckConstraint("CK_Events_RaceEdition_Has_Race", "\"EventType\" <> 'RaceEdition' OR \"RaceId\" IS NOT NULL");
+            });
             eventEntity.HasKey(e => e.Id);
             eventEntity.HasDiscriminator<EventType>("EventType")
-                .HasValue<Race>(EventType.Race)
+                .HasValue<RaceEdition>(EventType.RaceEdition)
                 .HasValue<Trip>(EventType.Trip);
             eventEntity.Property("EventType").HasConversion<string>().HasMaxLength(50);
             eventEntity.Property(e => e.Name).HasMaxLength(200);
@@ -123,18 +128,32 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
 
         modelBuilder.Entity<Race>(race =>
         {
-            race.Property(r => r.InformationUrl).HasMaxLength(2048);
-            race.Property(r => r.RegistrationUrl).HasMaxLength(2048);
+            race.HasKey(r => r.Id);
+            race.Property(r => r.Name).HasMaxLength(200);
+        });
+
+        modelBuilder.Entity<RaceEdition>(edition =>
+        {
+            // Every edition belongs to a race. The column is nullable in the database because other event types
+            // share the table. A race with editions can't be deleted until its editions are removed.
+            edition.HasOne(e => e.Race)
+                .WithMany(r => r.Editions)
+                .HasForeignKey(e => e.RaceId)
+                .IsRequired()
+                .OnDelete(DeleteBehavior.Restrict);
+            edition.HasIndex(e => e.RaceId);
+            edition.Property(e => e.InformationUrl).HasMaxLength(2048);
+            edition.Property(e => e.RegistrationUrl).HasMaxLength(2048);
             // DescriptionMarkdown has no max length (text)
         });
 
-        // Removed together with the race. A category with races can't be deleted until the races no longer use it
+        // Removed together with the edition. A category in use can't be deleted until no edition uses it
         modelBuilder.Entity<RaceCategoryLink>(link =>
         {
-            link.HasKey(l => new { l.RaceId, l.CategoryId });
-            link.HasOne(l => l.Race)
-                .WithMany(r => r.CategoryLinks)
-                .HasForeignKey(l => l.RaceId)
+            link.HasKey(l => new { l.RaceEditionId, l.CategoryId });
+            link.HasOne(l => l.RaceEdition)
+                .WithMany(e => e.CategoryLinks)
+                .HasForeignKey(l => l.RaceEditionId)
                 .OnDelete(DeleteBehavior.Cascade);
             link.HasOne(l => l.Category)
                 .WithMany()
@@ -219,11 +238,11 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
         {
             distance.HasKey(d => d.Id);
             distance.Property(d => d.Name).HasMaxLength(100);
-            distance.HasOne(d => d.Race)
-                .WithMany(r => r.Distances)
-                .HasForeignKey(d => d.RaceId)
+            distance.HasOne(d => d.RaceEdition)
+                .WithMany(e => e.Distances)
+                .HasForeignKey(d => d.RaceEditionId)
                 .OnDelete(DeleteBehavior.Cascade);
-            distance.HasIndex(d => d.RaceId);
+            distance.HasIndex(d => d.RaceEditionId);
             distance.ComplexCollection(d => d.Surfaces, surfaces => surfaces.ToJson());
             distance.ComplexProperty(d => d.Map, map => map.ToJson());
         });

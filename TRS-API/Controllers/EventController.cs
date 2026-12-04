@@ -19,7 +19,8 @@ public class EventController(
     IOrganizationRepository organizations,
     IUserRepository users,
     ISurfaceRepository surfaces,
-    IRaceCategoryRepository raceCategories) : ControllerBase
+    IRaceCategoryRepository raceCategories,
+    IRaceRepository races) : ControllerBase
 {
     // Year and month filters follow Swedish local time, so an event at 00:30 on 1 June counts as June
     private static readonly TimeZoneInfo SwedishTime = TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
@@ -35,7 +36,8 @@ public class EventController(
     /// <param name="countryId">Only events in this country.</param>
     /// <param name="provinceId">Only events in this province, including events in its municipalities that also belong to another province.</param>
     /// <param name="municipalityId">Only events in this municipality.</param>
-    /// <param name="eventType">Only events of this type, e.g. "Race".</param>
+    /// <param name="eventType">Only events of this type, e.g. "RaceEdition".</param>
+    /// <param name="raceId">Only the editions of this race.</param>
     /// <response code="200">The events.</response>
     /// <response code="400">The filters are invalid, e.g. a month without a year.</response>
     [HttpGet]
@@ -49,6 +51,7 @@ public class EventController(
         [FromQuery] int? provinceId,
         [FromQuery] int? municipalityId,
         [FromQuery] EventType? eventType,
+        [FromQuery] int? raceId,
         CancellationToken cancellationToken)
     {
         if (month is not null && year is null)
@@ -73,7 +76,7 @@ public class EventController(
             to = ToSwedishTime(end);
         }
 
-        var filter = new EventFilter(organizationId, from, to, countryId, provinceId, municipalityId, eventType);
+        var filter = new EventFilter(organizationId, from, to, countryId, provinceId, municipalityId, eventType, raceId);
         return Ok(await events.ListAsync(filter, cancellationToken));
     }
 
@@ -103,46 +106,47 @@ public class EventController(
         return found is null ? NotFound() : Ok(found);
     }
 
-    /// <summary>Creates a race.</summary>
+    /// <summary>Creates a race edition.</summary>
     /// <remarks>
+    /// The edition belongs to a race from GET /race.
     /// The logged in user must be an approved member of the organization, or an admin.
     /// The country and province are filled in from the most specific location given.
     /// Each distance's surface percentages may add up to at most 1 (100%).
     /// </remarks>
-    /// <response code="201">The race was created.</response>
-    /// <response code="400">The request body is invalid, the organization does not exist, the location is invalid, or the race category or a surface does not exist.</response>
+    /// <response code="201">The race edition was created.</response>
+    /// <response code="400">The request body is invalid, or the organization, race, a race category or a surface does not exist, or the location is invalid.</response>
     /// <response code="403">The logged in user is not an approved member of the organization, nor an admin.</response>
     /// <response code="409">Another event already has that slug.</response>
-    [HttpPost("races")]
+    [HttpPost("race-editions")]
     [Authorize]
     [Consumes("application/json")]
     [ProducesResponseType<EventDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> CreateRace(RaceInputDto dto, CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateRaceEdition(RaceEditionInputDto dto, CancellationToken cancellationToken)
     {
         if (await InvalidRaceReferencesProblemAsync(dto, cancellationToken) is { } problem)
         {
             return problem;
         }
 
-        return await CreateEventAsync(dto, location => events.CreateRaceAsync(dto, location, cancellationToken), cancellationToken);
+        return await CreateEventAsync(dto, location => events.CreateRaceEditionAsync(dto, location, cancellationToken), cancellationToken);
     }
 
-    /// <summary>Updates a race.</summary>
+    /// <summary>Updates a race edition.</summary>
     /// <remarks>
-    /// The logged in user must be an approved member of the race's organization, or an admin. Moving the race to
+    /// The logged in user must be an approved member of the edition's organization, or an admin. Moving the edition to
     /// another organization also requires being an approved member of that one.
-    /// The distances in the request replace all of the race's current distances.
+    /// The distances in the request replace all of the edition's current distances.
     /// </remarks>
-    /// <param name="id">The race's id.</param>
-    /// <response code="200">The updated race.</response>
-    /// <response code="400">The request body is invalid, the organization does not exist, the location is invalid, or the race category or a surface does not exist.</response>
-    /// <response code="403">The logged in user may not edit the race, or may not move it to that organization.</response>
-    /// <response code="404">No race has that id.</response>
+    /// <param name="id">The race edition's id.</param>
+    /// <response code="200">The updated race edition.</response>
+    /// <response code="400">The request body is invalid, or the organization, race, a race category or a surface does not exist, or the location is invalid.</response>
+    /// <response code="403">The logged in user may not edit the edition, or may not move it to that organization.</response>
+    /// <response code="404">No race edition has that id.</response>
     /// <response code="409">Another event already has that slug.</response>
-    [HttpPut("races/{id:int}")]
+    [HttpPut("race-editions/{id:int}")]
     [Authorize]
     [Consumes("application/json")]
     [ProducesResponseType<EventDto>(StatusCodes.Status200OK)]
@@ -150,14 +154,14 @@ public class EventController(
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> UpdateRace(int id, RaceInputDto dto, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateRaceEdition(int id, RaceEditionInputDto dto, CancellationToken cancellationToken)
     {
         if (await InvalidRaceReferencesProblemAsync(dto, cancellationToken) is { } problem)
         {
             return problem;
         }
 
-        return await UpdateEventAsync(id, EventType.Race, dto, location => events.UpdateRaceAsync(id, dto, location, cancellationToken), cancellationToken);
+        return await UpdateEventAsync(id, EventType.RaceEdition, dto, location => events.UpdateRaceEditionAsync(id, dto, location, cancellationToken), cancellationToken);
     }
 
     /// <summary>Creates a trip.</summary>
@@ -329,9 +333,15 @@ public class EventController(
         return Ok(await events.FindAsync(id, cancellationToken));
     }
 
-    // Checks the categories, and the surfaces: their ids are stored in jsonb without a foreign key
-    private async Task<IActionResult?> InvalidRaceReferencesProblemAsync(RaceInputDto dto, CancellationToken cancellationToken)
+    // Checks the race, the categories, and the surfaces: their ids are stored in jsonb without a foreign key
+    private async Task<IActionResult?> InvalidRaceReferencesProblemAsync(RaceEditionInputDto dto, CancellationToken cancellationToken)
     {
+        if (await races.FindAsync(dto.RaceId!.Value, cancellationToken) is null)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"Race {dto.RaceId} does not exist.");
+        }
+
+
         var missingCategories = await raceCategories.FindMissingAsync(dto.CategoryIds, cancellationToken);
         if (missingCategories.Count > 0)
         {

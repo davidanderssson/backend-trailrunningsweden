@@ -8,8 +8,8 @@ public class EventDto
     /// <example>1</example>
     public int Id { get; set; }
 
-    /// <summary>The kind of event, e.g. "Race".</summary>
-    /// <example>Race</example>
+    /// <summary>The kind of event, e.g. "RaceEdition".</summary>
+    /// <example>RaceEdition</example>
     public EventType EventType { get; set; }
 
     /// <example>Höga Kusten Trail</example>
@@ -56,21 +56,29 @@ public class EventDto
     /// <example>Start vid Bollstabruks kyrka</example>
     public string? Location { get; set; }
 
-    /// <summary>Races only. The race's categories, sorted by name.</summary>
+    /// <summary>Race editions only. The race this is an edition of.</summary>
+    /// <example>1</example>
+    public int? RaceId { get; set; }
+
+    /// <summary>Race editions only. The name of the race.</summary>
+    /// <example>Höga Kusten Trail</example>
+    public string? RaceName { get; set; }
+
+    /// <summary>Race editions only. The edition's categories, sorted by name.</summary>
     public List<RaceCategoryDto>? Categories { get; set; }
 
-    /// <summary>Races only. The race's distances, in the order they were entered.</summary>
+    /// <summary>Race editions only. The edition's distances, in the order they were entered.</summary>
     public List<RaceDistanceDto>? Distances { get; set; }
 
-    /// <summary>Races only. The race's own web page.</summary>
+    /// <summary>Race editions only. The edition's own web page.</summary>
     /// <example>https://example.com/race</example>
     public string? InformationUrl { get; set; }
 
-    /// <summary>Races only. Where to sign up for the race.</summary>
+    /// <summary>Race editions only. Where to sign up for the edition.</summary>
     /// <example>https://example.com/race/registration</example>
     public string? RegistrationUrl { get; set; }
 
-    /// <summary>Races only. A description of the race in Markdown.</summary>
+    /// <summary>Race editions only. A description of the edition in Markdown.</summary>
     /// <example>## Banan\nLöps längs **Höga Kusten-leden**.</example>
     public string? DescriptionMarkdown { get; set; }
 

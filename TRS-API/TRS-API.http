@@ -148,7 +148,7 @@ Content-Type: application/json
 
 ###
 
-GET {{TRS_API_HostAddress}}/event?year=2027&month=6&provinceId=22&eventType=Race
+GET {{TRS_API_HostAddress}}/event?year=2027&month=6&provinceId=22&eventType=RaceEdition
 X-API-KEY: {{ApiKey}}
 
 ###
@@ -158,12 +158,34 @@ X-API-KEY: {{ApiKey}}
 
 ###
 
-POST {{TRS_API_HostAddress}}/event/races/
+GET {{TRS_API_HostAddress}}/race
+X-API-KEY: {{ApiKey}}
+
+###
+
+POST {{TRS_API_HostAddress}}/race
 X-API-KEY: {{ApiKey}}
 Authorization: Bearer {{AccessToken}}
 Content-Type: application/json
 
 {
+  "name": "Höga Kusten Trail"
+}
+
+###
+
+GET {{TRS_API_HostAddress}}/event?raceId=1
+X-API-KEY: {{ApiKey}}
+
+###
+
+POST {{TRS_API_HostAddress}}/event/race-editions/
+X-API-KEY: {{ApiKey}}
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "raceId": 1,
   "organizationId": 1,
   "name": "Höga Kusten Trail",
   "slug": "hoga-kusten-trail-2027",

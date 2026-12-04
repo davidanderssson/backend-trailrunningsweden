@@ -1,10 +1,9 @@
 namespace TRS_Lib.Models;
 
-public class Race : Event
+// A race that is held again and again, e.g. Höga Kusten Trail. Each time it's held is a RaceEdition.
+public class Race
 {
-    public List<RaceCategoryLink> CategoryLinks { get; set; } = [];
-    public List<RaceDistance> Distances { get; set; } = [];
-    public string? InformationUrl { get; set; }
-    public string? RegistrationUrl { get; set; }
-    public string? DescriptionMarkdown { get; set; }
+    public int Id { get; set; }
+    public required string Name { get; set; }
+    public List<RaceEdition> Editions { get; set; } = [];
 }
