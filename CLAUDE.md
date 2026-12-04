@@ -34,5 +34,7 @@
 - Migrations live in `TRS-Lib/Migrations`:
   `dotnet ef migrations add <Name> --project TRS-Lib --startup-project TRS-API --output-dir Migrations`
 - The database has no public address, and `railway connect --tunnel-only` no longer works (Railway refuses port forwarding without a shell). Apply migrations by generating the SQL and running it with psql inside the `trs-db` container (needs the SSH key loaded in ssh-agent):
-  `dotnet ef migrations script <LastApplied> --project TRS-Lib --startup-project TRS-API > up.sql`
+  `dotnet ef migrations script <LastApplied> --project TRS-Lib --startup-project TRS-API --no-build > up.sql` (build first; without `--no-build` the build output ends up in the script)
   `railway ssh --service trs-db --project 259ef35e-d6c9-4b5c-81e6-10ba15c35813 --environment production -- 'psql -U "$PGUSER" -d "$PGDATABASE" -v ON_ERROR_STOP=1' < up.sql`
+- To reach the database from the local machine (e.g. running the API against it), forward a port with plain ssh and a command, since Railway refuses `-N`. `railway ssh config --service trs-db --dry-run` shows the host and user:
+  `ssh -L 15432:localhost:5432 <user>@ssh.railway.com 'sleep 1800'`

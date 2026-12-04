@@ -24,6 +24,9 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
     public DbSet<RaceCategoryLink> RaceCategoryLinks => Set<RaceCategoryLink>();
     public DbSet<FavouriteEvent> FavouriteEvents => Set<FavouriteEvent>();
     public DbSet<UploadedMedia> UploadedMedia => Set<UploadedMedia>();
+    public DbSet<Brand> Brands => Set<Brand>();
+    public DbSet<Equipment> Equipment => Set<Equipment>();
+    public DbSet<Shoe> Shoes => Set<Shoe>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -171,6 +174,37 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
             media.HasIndex(m => m.UploadedByUserId);
             media.Property(m => m.MediaType).HasConversion<string>().HasMaxLength(20);
             media.Property(m => m.MediaUrl).HasMaxLength(2048);
+        });
+
+        modelBuilder.Entity<Brand>(brand =>
+        {
+            brand.HasKey(b => b.Id);
+            brand.Property(b => b.Name).HasMaxLength(100);
+            brand.HasIndex(b => b.Name).IsUnique();
+            brand.Property(b => b.LogoUrl).HasMaxLength(2048);
+        });
+
+        // All equipment types share the Equipment table; EquipmentType says which type a row is
+        modelBuilder.Entity<Equipment>(equipment =>
+        {
+            equipment.ToTable("Equipment");
+            equipment.HasKey(e => e.Id);
+            equipment.HasDiscriminator<EquipmentType>("EquipmentType")
+                .HasValue<Shoe>(EquipmentType.Shoe);
+            equipment.Property("EquipmentType").HasConversion<string>().HasMaxLength(50);
+            equipment.Property(e => e.Name).HasMaxLength(200);
+            equipment.Property(e => e.Slug).HasMaxLength(200);
+            equipment.HasIndex(e => e.Slug).IsUnique();
+            // Up to 99 999.99
+            equipment.Property(e => e.Price).HasPrecision(7, 2);
+            equipment.Property(e => e.ImageUrl).HasMaxLength(2048);
+            // DescriptionMarkdown and ShortDescriptionMarkdown have no max length (text)
+            // A brand with equipment can't be deleted until its equipment is removed
+            equipment.HasOne(e => e.Brand)
+                .WithMany()
+                .HasForeignKey(e => e.BrandId)
+                .OnDelete(DeleteBehavior.Restrict);
+            equipment.HasIndex(e => e.BrandId);
         });
 
         modelBuilder.Entity<RaceCategory>(category =>

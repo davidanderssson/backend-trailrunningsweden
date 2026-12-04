@@ -291,3 +291,43 @@ Content-Type: image/jpeg
 
 < ./photo.jpg
 --boundary--
+
+### Brands (reading needs only the API key)
+GET {{TRS_API_HostAddress}}/brand
+X-API-KEY: {{ApiKey}}
+
+### Create a brand (admins only)
+POST {{TRS_API_HostAddress}}/brand
+X-API-KEY: {{ApiKey}}
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "name": "Hoka",
+  "logoUrl": "https://example.com/logos/hoka.svg"
+}
+
+### Equipment, optionally filtered by brand and type
+GET {{TRS_API_HostAddress}}/equipment?brandId=1&equipmentType=Shoe
+X-API-KEY: {{ApiKey}}
+
+### Equipment by slug
+GET {{TRS_API_HostAddress}}/equipment/slug/hoka-speedgoat-6
+X-API-KEY: {{ApiKey}}
+
+### Create a shoe (admins only)
+POST {{TRS_API_HostAddress}}/equipment/shoes
+X-API-KEY: {{ApiKey}}
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "name": "Speedgoat 6",
+  "slug": "hoka-speedgoat-6",
+  "price": 1999.00,
+  "imageUrl": "https://example.com/images/speedgoat-6.jpg",
+  "brandId": 1,
+  "shortDescriptionMarkdown": "Dämpad terrängsko med **Vibram**-sula.",
+  "descriptionMarkdown": "## Passform\nRymlig tåbox.",
+  "drop": 5
+}

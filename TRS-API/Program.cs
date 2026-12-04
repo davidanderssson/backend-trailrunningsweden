@@ -33,6 +33,8 @@ builder.Services.AddScoped<ISurfaceRepository, SurfaceRepository>();
 builder.Services.AddScoped<IRaceCategoryRepository, RaceCategoryRepository>();
 builder.Services.AddScoped<IFavouriteEventRepository, FavouriteEventRepository>();
 builder.Services.AddScoped<IUploadedMediaRepository, UploadedMediaRepository>();
+builder.Services.AddScoped<IBrandRepository, BrandRepository>();
+builder.Services.AddScoped<IEquipmentRepository, EquipmentRepository>();
 builder.Services.AddSingleton<IMediaStorage>(new S3MediaStorage(S3Settings.FromConfiguration(builder.Configuration)));
 
 var jwtSettings = JwtSettings.FromConfiguration(builder.Configuration);

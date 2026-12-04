@@ -1,0 +1,16 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace TRS_Lib.Dtos;
+
+public class BrandInputDto
+{
+    /// <summary>The brand's name. Must be unique.</summary>
+    /// <example>Hoka</example>
+    [Required, MaxLength(100)]
+    public required string Name { get; set; }
+
+    /// <summary>Optional URL of the brand's logo.</summary>
+    /// <example>https://example.com/logos/hoka.svg</example>
+    [Url, MaxLength(2048)]
+    public string? LogoUrl { get; set; }
+}

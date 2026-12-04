@@ -23,6 +23,31 @@ namespace TRS_Lib.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("TRS_Lib.Models.Brand", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("LogoUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Brands");
+                });
+
             modelBuilder.Entity("TRS_Lib.Models.Country", b =>
                 {
                     b.Property<int>("Id")
@@ -1229,6 +1254,60 @@ namespace TRS_Lib.Migrations
                             Display = false,
                             Name = "Östtimor"
                         });
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.Equipment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BrandId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DescriptionMarkdown")
+                        .HasColumnType("text");
+
+                    b.Property<string>("EquipmentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<decimal?>("Price")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)");
+
+                    b.Property<string>("ShortDescriptionMarkdown")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BrandId");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("Equipment", (string)null);
+
+                    b.HasDiscriminator<string>("EquipmentType");
+
+                    b.UseTphMappingStrategy();
                 });
 
             modelBuilder.Entity("TRS_Lib.Models.Event", b =>
@@ -5619,6 +5698,16 @@ namespace TRS_Lib.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("TRS_Lib.Models.Shoe", b =>
+                {
+                    b.HasBaseType("TRS_Lib.Models.Equipment");
+
+                    b.Property<int?>("Drop")
+                        .HasColumnType("integer");
+
+                    b.HasDiscriminator().HasValue("Shoe");
+                });
+
             modelBuilder.Entity("TRS_Lib.Models.Race", b =>
                 {
                     b.HasBaseType("TRS_Lib.Models.Event");
@@ -5656,6 +5745,17 @@ namespace TRS_Lib.Migrations
                         });
 
                     b.HasDiscriminator().HasValue("Trip");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.Equipment", b =>
+                {
+                    b.HasOne("TRS_Lib.Models.Brand", "Brand")
+                        .WithMany()
+                        .HasForeignKey("BrandId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Brand");
                 });
 
             modelBuilder.Entity("TRS_Lib.Models.Event", b =>
