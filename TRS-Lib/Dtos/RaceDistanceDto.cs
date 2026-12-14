@@ -25,4 +25,7 @@ public class RaceDistanceDto
 
     /// <summary>A map of the course.</summary>
     public RaceMapDto? Map { get; set; }
+
+    /// <summary>Shoes suited for the distance, best fit first.</summary>
+    public List<RaceDistanceShoeDto> Shoes { get; set; } = [];
 }

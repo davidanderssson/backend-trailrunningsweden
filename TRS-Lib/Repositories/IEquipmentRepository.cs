@@ -12,5 +12,7 @@ public interface IEquipmentRepository
     Task<EquipmentDto> CreateShoeAsync(ShoeInputDto input, CancellationToken cancellationToken = default);
     // False if no shoe has the id
     Task<bool> UpdateShoeAsync(int id, ShoeInputDto input, CancellationToken cancellationToken = default);
+    // The ids among these that no shoe has (other equipment types count as missing)
+    Task<List<int>> FindMissingShoesAsync(IEnumerable<int> ids, CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
 }

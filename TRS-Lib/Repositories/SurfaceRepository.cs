@@ -50,9 +50,10 @@ public class SurfaceRepository(TrsDbContext db) : ISurfaceRepository
         return await db.Surfaces.Where(s => s.Id == id).ExecuteDeleteAsync(cancellationToken) > 0;
     }
 
-    public Task<bool> IsInUseAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<bool> IsInUseAsync(int id, CancellationToken cancellationToken = default)
     {
-        return db.RaceDistances.AnyAsync(d => d.Surfaces.Any(s => s.SurfaceId == id), cancellationToken);
+        return await db.RaceDistances.AnyAsync(d => d.Surfaces.Any(s => s.SurfaceId == id), cancellationToken)
+            || await db.ShoeSurfaces.AnyAsync(l => l.SurfaceId == id, cancellationToken);
     }
 
     public async Task<List<int>> FindMissingAsync(IEnumerable<int> ids, CancellationToken cancellationToken = default)

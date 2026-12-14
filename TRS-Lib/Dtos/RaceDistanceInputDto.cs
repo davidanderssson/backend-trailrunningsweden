@@ -4,6 +4,14 @@ namespace TRS_Lib.Dtos;
 
 public class RaceDistanceInputDto : IValidatableObject
 {
+    /// <summary>
+    /// The id of one of the edition's current distances, to update it and keep its shoes' links. 0 or missing adds a
+    /// new distance. Must be 0 or missing when creating an edition.
+    /// </summary>
+    /// <example>0</example>
+    [Range(0, int.MaxValue)]
+    public int? Id { get; set; }
+
     /// <example>Ultra 66K</example>
     [Required, MaxLength(100)]
     public required string Name { get; set; }
@@ -30,6 +38,10 @@ public class RaceDistanceInputDto : IValidatableObject
     /// <summary>A map of the course.</summary>
     public RaceMapDto? Map { get; set; }
 
+    /// <summary>Shoes suited for the distance. They replace the distance's current shoes; each shoe may be listed once.</summary>
+    [MaxLength(100)]
+    public List<RaceDistanceShoeInputDto> Shoes { get; set; } = [];
+
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (Surfaces.Sum(s => s.Percentage ?? 0) > 1)
@@ -39,6 +51,10 @@ public class RaceDistanceInputDto : IValidatableObject
         if (Surfaces.GroupBy(s => s.SurfaceId).Any(g => g.Count() > 1))
         {
             yield return new ValidationResult("Each surface may only be listed once per distance.", [nameof(Surfaces)]);
+        }
+        if (Shoes.GroupBy(s => s.ShoeId).Any(g => g.Count() > 1))
+        {
+            yield return new ValidationResult("Each shoe may only be listed once per distance.", [nameof(Shoes)]);
         }
     }
 }

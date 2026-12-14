@@ -1303,7 +1303,18 @@ namespace TRS_Lib.Migrations
                     b.HasIndex("Slug")
                         .IsUnique();
 
-                    b.ToTable("Equipment", (string)null);
+                    b.ToTable("Equipment", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Equipment_Cushioning_0_1", "\"Cushioning\" BETWEEN 0 AND 1");
+
+                            t.HasCheckConstraint("CK_Equipment_GeneralWidth_0_1", "\"GeneralWidth\" BETWEEN 0 AND 1");
+
+                            t.HasCheckConstraint("CK_Equipment_HeelCounterHardness_0_1", "\"HeelCounterHardness\" BETWEEN 0 AND 1");
+
+                            t.HasCheckConstraint("CK_Equipment_SoleFlexibility_0_1", "\"SoleFlexibility\" BETWEEN 0 AND 1");
+
+                            t.HasCheckConstraint("CK_Equipment_ToeBoxWidth_0_1", "\"ToeBoxWidth\" BETWEEN 0 AND 1");
+                        });
 
                     b.HasDiscriminator<string>("EquipmentType");
 
@@ -5515,6 +5526,9 @@ namespace TRS_Lib.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
                     b.Property<int>("RaceEditionId")
                         .HasColumnType("integer");
 
@@ -5545,6 +5559,28 @@ namespace TRS_Lib.Migrations
                     b.HasIndex("RaceEditionId");
 
                     b.ToTable("RaceDistances");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.RaceDistanceShoe", b =>
+                {
+                    b.Property<int>("RaceDistanceId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ShoeId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("SurfaceFit")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("numeric(5,4)");
+
+                    b.HasKey("RaceDistanceId", "ShoeId");
+
+                    b.HasIndex("ShoeId");
+
+                    b.ToTable("RaceDistanceShoes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RaceDistanceShoes_SurfaceFit_0_1", "\"SurfaceFit\" BETWEEN 0 AND 1");
+                        });
                 });
 
             modelBuilder.Entity("TRS_Lib.Models.RefreshToken", b =>
@@ -5583,6 +5619,28 @@ namespace TRS_Lib.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("RefreshTokens");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.ShoeSurface", b =>
+                {
+                    b.Property<int>("ShoeId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SurfaceId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Suitability")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("numeric(5,4)");
+
+                    b.HasKey("ShoeId", "SurfaceId");
+
+                    b.HasIndex("SurfaceId");
+
+                    b.ToTable("ShoeSurfaces", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ShoeSurfaces_Suitability_0_1", "\"Suitability\" BETWEEN 0 AND 1");
+                        });
                 });
 
             modelBuilder.Entity("TRS_Lib.Models.Surface", b =>
@@ -5722,8 +5780,41 @@ namespace TRS_Lib.Migrations
                 {
                     b.HasBaseType("TRS_Lib.Models.Equipment");
 
+                    b.Property<decimal?>("Cushioning")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("numeric(5,4)");
+
                     b.Property<int?>("Drop")
                         .HasColumnType("integer");
+
+                    b.Property<decimal?>("GeneralWidth")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("numeric(5,4)");
+
+                    b.Property<decimal?>("HeelCounterHardness")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("numeric(5,4)");
+
+                    b.Property<decimal?>("SoleFlexibility")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("numeric(5,4)");
+
+                    b.Property<decimal?>("ToeBoxWidth")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("numeric(5,4)");
+
+                    b.ToTable(t =>
+                        {
+                            t.HasCheckConstraint("CK_Equipment_Cushioning_0_1", "\"Cushioning\" BETWEEN 0 AND 1");
+
+                            t.HasCheckConstraint("CK_Equipment_GeneralWidth_0_1", "\"GeneralWidth\" BETWEEN 0 AND 1");
+
+                            t.HasCheckConstraint("CK_Equipment_HeelCounterHardness_0_1", "\"HeelCounterHardness\" BETWEEN 0 AND 1");
+
+                            t.HasCheckConstraint("CK_Equipment_SoleFlexibility_0_1", "\"SoleFlexibility\" BETWEEN 0 AND 1");
+
+                            t.HasCheckConstraint("CK_Equipment_ToeBoxWidth_0_1", "\"ToeBoxWidth\" BETWEEN 0 AND 1");
+                        });
 
                     b.HasDiscriminator().HasValue("Shoe");
                 });
@@ -5947,6 +6038,25 @@ namespace TRS_Lib.Migrations
                     b.Navigation("RaceEdition");
                 });
 
+            modelBuilder.Entity("TRS_Lib.Models.RaceDistanceShoe", b =>
+                {
+                    b.HasOne("TRS_Lib.Models.RaceDistance", "RaceDistance")
+                        .WithMany("Shoes")
+                        .HasForeignKey("RaceDistanceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TRS_Lib.Models.Shoe", "Shoe")
+                        .WithMany("DistanceLinks")
+                        .HasForeignKey("ShoeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RaceDistance");
+
+                    b.Navigation("Shoe");
+                });
+
             modelBuilder.Entity("TRS_Lib.Models.RefreshToken", b =>
                 {
                     b.HasOne("TRS_Lib.Models.User", "User")
@@ -5956,6 +6066,25 @@ namespace TRS_Lib.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.ShoeSurface", b =>
+                {
+                    b.HasOne("TRS_Lib.Models.Shoe", "Shoe")
+                        .WithMany("Surfaces")
+                        .HasForeignKey("ShoeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TRS_Lib.Models.Surface", "Surface")
+                        .WithMany()
+                        .HasForeignKey("SurfaceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Shoe");
+
+                    b.Navigation("Surface");
                 });
 
             modelBuilder.Entity("TRS_Lib.Models.UploadedMedia", b =>
@@ -5995,6 +6124,18 @@ namespace TRS_Lib.Migrations
             modelBuilder.Entity("TRS_Lib.Models.Race", b =>
                 {
                     b.Navigation("Editions");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.RaceDistance", b =>
+                {
+                    b.Navigation("Shoes");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.Shoe", b =>
+                {
+                    b.Navigation("DistanceLinks");
+
+                    b.Navigation("Surfaces");
                 });
 
             modelBuilder.Entity("TRS_Lib.Models.RaceEdition", b =>

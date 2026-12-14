@@ -15,7 +15,7 @@ namespace TRS_API.Controllers;
 [Route("[controller]")]
 [Produces("application/json")]
 [Tags("Equipment")]
-public class EquipmentController(IEquipmentRepository equipment, IBrandRepository brands) : ControllerBase
+public class EquipmentController(IEquipmentRepository equipment, IBrandRepository brands, ISurfaceRepository surfaces) : ControllerBase
 {
     /// <summary>Lists equipment, sorted by brand and name.</summary>
     /// <remarks>Both filters are optional and can be combined.</remarks>
@@ -57,7 +57,7 @@ public class EquipmentController(IEquipmentRepository equipment, IBrandRepositor
 
     /// <summary>Creates a shoe.</summary>
     /// <response code="201">The shoe was created.</response>
-    /// <response code="400">The request body is invalid, or the brand does not exist.</response>
+    /// <response code="400">The request body is invalid, or the brand or a surface does not exist.</response>
     /// <response code="409">Other equipment already has that slug.</response>
     [HttpPost("shoes")]
     [Authorize(Policy = Policies.Admin)]
@@ -67,7 +67,7 @@ public class EquipmentController(IEquipmentRepository equipment, IBrandRepositor
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> CreateShoe(ShoeInputDto dto, CancellationToken cancellationToken)
     {
-        if (await MissingBrandProblemAsync(dto, cancellationToken) is { } problem)
+        if (await InvalidShoeReferencesProblemAsync(dto, cancellationToken) is { } problem)
         {
             return problem;
         }
@@ -86,7 +86,7 @@ public class EquipmentController(IEquipmentRepository equipment, IBrandRepositor
     /// <summary>Updates a shoe.</summary>
     /// <param name="id">The shoe's id.</param>
     /// <response code="200">The updated shoe.</response>
-    /// <response code="400">The request body is invalid, or the brand does not exist.</response>
+    /// <response code="400">The request body is invalid, or the brand or a surface does not exist.</response>
     /// <response code="404">No shoe has that id.</response>
     /// <response code="409">Other equipment already has that slug.</response>
     [HttpPut("shoes/{id:int}")]
@@ -98,7 +98,7 @@ public class EquipmentController(IEquipmentRepository equipment, IBrandRepositor
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> UpdateShoe(int id, ShoeInputDto dto, CancellationToken cancellationToken)
     {
-        if (await MissingBrandProblemAsync(dto, cancellationToken) is { } problem)
+        if (await InvalidShoeReferencesProblemAsync(dto, cancellationToken) is { } problem)
         {
             return problem;
         }
@@ -119,6 +119,7 @@ public class EquipmentController(IEquipmentRepository equipment, IBrandRepositor
     }
 
     /// <summary>Deletes equipment of any type.</summary>
+    /// <remarks>A deleted shoe is also removed from the races it was linked to.</remarks>
     /// <param name="id">The equipment's id.</param>
     /// <response code="204">The equipment was deleted.</response>
     /// <response code="404">The equipment does not exist.</response>
@@ -136,6 +137,19 @@ public class EquipmentController(IEquipmentRepository equipment, IBrandRepositor
         return await brands.FindAsync(dto.BrandId!.Value, cancellationToken) is null
             ? Problem(statusCode: StatusCodes.Status400BadRequest, title: $"Brand {dto.BrandId} does not exist.")
             : null;
+    }
+
+    private async Task<IActionResult?> InvalidShoeReferencesProblemAsync(ShoeInputDto dto, CancellationToken cancellationToken)
+    {
+        if (await MissingBrandProblemAsync(dto, cancellationToken) is { } problem)
+        {
+            return problem;
+        }
+
+        var missing = await surfaces.FindMissingAsync(dto.Surfaces.Select(s => s.SurfaceId!.Value), cancellationToken);
+        return missing.Count == 0
+            ? null
+            : Problem(statusCode: StatusCodes.Status400BadRequest, title: $"Surface {string.Join(", ", missing)} does not exist.");
     }
 
     private ObjectResult SlugTakenProblem()

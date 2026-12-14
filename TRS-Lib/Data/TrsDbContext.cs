@@ -28,6 +28,8 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
     public DbSet<Brand> Brands => Set<Brand>();
     public DbSet<Equipment> Equipment => Set<Equipment>();
     public DbSet<Shoe> Shoes => Set<Shoe>();
+    public DbSet<ShoeSurface> ShoeSurfaces => Set<ShoeSurface>();
+    public DbSet<RaceDistanceShoe> RaceDistanceShoes => Set<RaceDistanceShoe>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -206,7 +208,15 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
         // All equipment types share the Equipment table; EquipmentType says which type a row is
         modelBuilder.Entity<Equipment>(equipment =>
         {
-            equipment.ToTable("Equipment");
+            // The shoe ratings are null for other equipment, which passes the checks
+            equipment.ToTable("Equipment", table =>
+            {
+                table.HasCheckConstraint("CK_Equipment_GeneralWidth_0_1", "\"GeneralWidth\" BETWEEN 0 AND 1");
+                table.HasCheckConstraint("CK_Equipment_Cushioning_0_1", "\"Cushioning\" BETWEEN 0 AND 1");
+                table.HasCheckConstraint("CK_Equipment_SoleFlexibility_0_1", "\"SoleFlexibility\" BETWEEN 0 AND 1");
+                table.HasCheckConstraint("CK_Equipment_HeelCounterHardness_0_1", "\"HeelCounterHardness\" BETWEEN 0 AND 1");
+                table.HasCheckConstraint("CK_Equipment_ToeBoxWidth_0_1", "\"ToeBoxWidth\" BETWEEN 0 AND 1");
+            });
             equipment.HasKey(e => e.Id);
             equipment.HasDiscriminator<EquipmentType>("EquipmentType")
                 .HasValue<Shoe>(EquipmentType.Shoe);
@@ -224,6 +234,52 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
                 .HasForeignKey(e => e.BrandId)
                 .OnDelete(DeleteBehavior.Restrict);
             equipment.HasIndex(e => e.BrandId);
+        });
+
+        modelBuilder.Entity<Shoe>(shoe =>
+        {
+            // 0 to 1 with up to four decimals
+            shoe.Property(s => s.GeneralWidth).HasPrecision(5, 4);
+            shoe.Property(s => s.Cushioning).HasPrecision(5, 4);
+            shoe.Property(s => s.SoleFlexibility).HasPrecision(5, 4);
+            shoe.Property(s => s.HeelCounterHardness).HasPrecision(5, 4);
+            shoe.Property(s => s.ToeBoxWidth).HasPrecision(5, 4);
+        });
+
+        // Removed together with the shoe. A surface that a shoe is rated for can't be deleted
+        modelBuilder.Entity<ShoeSurface>(link =>
+        {
+            link.ToTable("ShoeSurfaces", table =>
+                table.HasCheckConstraint("CK_ShoeSurfaces_Suitability_0_1", "\"Suitability\" BETWEEN 0 AND 1"));
+            link.HasKey(l => new { l.ShoeId, l.SurfaceId });
+            link.HasOne(l => l.Shoe)
+                .WithMany(s => s.Surfaces)
+                .HasForeignKey(l => l.ShoeId)
+                .OnDelete(DeleteBehavior.Cascade);
+            link.HasOne(l => l.Surface)
+                .WithMany()
+                .HasForeignKey(l => l.SurfaceId)
+                .OnDelete(DeleteBehavior.Restrict);
+            link.HasIndex(l => l.SurfaceId);
+            link.Property(l => l.Suitability).HasPrecision(5, 4);
+        });
+
+        // Removed together with the race distance or the shoe
+        modelBuilder.Entity<RaceDistanceShoe>(link =>
+        {
+            link.ToTable("RaceDistanceShoes", table =>
+                table.HasCheckConstraint("CK_RaceDistanceShoes_SurfaceFit_0_1", "\"SurfaceFit\" BETWEEN 0 AND 1"));
+            link.HasKey(l => new { l.RaceDistanceId, l.ShoeId });
+            link.HasOne(l => l.RaceDistance)
+                .WithMany(d => d.Shoes)
+                .HasForeignKey(l => l.RaceDistanceId)
+                .OnDelete(DeleteBehavior.Cascade);
+            link.HasOne(l => l.Shoe)
+                .WithMany(s => s.DistanceLinks)
+                .HasForeignKey(l => l.ShoeId)
+                .OnDelete(DeleteBehavior.Cascade);
+            link.HasIndex(l => l.ShoeId);
+            link.Property(l => l.SurfaceFit).HasPrecision(5, 4);
         });
 
         modelBuilder.Entity<RaceCategory>(category =>

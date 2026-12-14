@@ -33,6 +33,9 @@ public interface IEventRepository
     // Returns false if there is no race edition with that id
     Task<bool> UpdateRaceEditionAsync(int id, RaceEditionInputDto input, EventLocation location, CancellationToken cancellationToken = default);
 
+    // The ids of the race edition's distances
+    Task<List<int>> FindDistanceIdsAsync(int raceEditionId, CancellationToken cancellationToken = default);
+
     Task<EventDto> CreateTripAsync(TripInputDto input, EventLocation location, CancellationToken cancellationToken = default);
     // Returns false if there is no trip with that id
     Task<bool> UpdateTripAsync(int id, TripInputDto input, EventLocation location, CancellationToken cancellationToken = default);

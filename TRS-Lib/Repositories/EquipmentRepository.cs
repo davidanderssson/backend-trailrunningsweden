@@ -24,17 +24,22 @@ public class EquipmentRepository(TrsDbContext db) : IEquipmentRepository
         }
 
         var list = await ToDto(equipment).ToListAsync(cancellationToken);
+        await AddShoeSurfacesAsync(list, cancellationToken);
         return list.OrderBy(e => e.BrandName, SwedishOrder).ThenBy(e => e.Name, SwedishOrder).ToList();
     }
 
-    public Task<EquipmentDto?> FindAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<EquipmentDto?> FindAsync(int id, CancellationToken cancellationToken = default)
     {
-        return ToDto(db.Equipment.Where(e => e.Id == id)).FirstOrDefaultAsync(cancellationToken);
+        var found = await ToDto(db.Equipment.Where(e => e.Id == id)).FirstOrDefaultAsync(cancellationToken);
+        await AddShoeSurfacesAsync(found, cancellationToken);
+        return found;
     }
 
-    public Task<EquipmentDto?> FindBySlugAsync(string slug, CancellationToken cancellationToken = default)
+    public async Task<EquipmentDto?> FindBySlugAsync(string slug, CancellationToken cancellationToken = default)
     {
-        return ToDto(db.Equipment.Where(e => e.Slug == slug)).FirstOrDefaultAsync(cancellationToken);
+        var found = await ToDto(db.Equipment.Where(e => e.Slug == slug)).FirstOrDefaultAsync(cancellationToken);
+        await AddShoeSurfacesAsync(found, cancellationToken);
+        return found;
     }
 
     public async Task<EquipmentDto> CreateShoeAsync(ShoeInputDto input, CancellationToken cancellationToken = default)
@@ -50,7 +55,7 @@ public class EquipmentRepository(TrsDbContext db) : IEquipmentRepository
     public async Task<bool> UpdateShoeAsync(int id, ShoeInputDto input, CancellationToken cancellationToken = default)
     {
         // Only finds shoes, so updating other equipment through the shoe endpoint returns false
-        var shoe = await db.Shoes.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+        var shoe = await db.Shoes.Include(s => s.Surfaces).FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
         if (shoe is null)
         {
             return false;
@@ -60,6 +65,13 @@ public class EquipmentRepository(TrsDbContext db) : IEquipmentRepository
         ApplyShoe(shoe, input);
         await db.SaveChangesAsync(cancellationToken);
         return true;
+    }
+
+    public async Task<List<int>> FindMissingShoesAsync(IEnumerable<int> ids, CancellationToken cancellationToken = default)
+    {
+        var wanted = ids.Distinct().ToList();
+        var existing = await db.Shoes.Where(s => wanted.Contains(s.Id)).Select(s => s.Id).ToListAsync(cancellationToken);
+        return wanted.Except(existing).ToList();
     }
 
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
@@ -81,6 +93,52 @@ public class EquipmentRepository(TrsDbContext db) : IEquipmentRepository
     private static void ApplyShoe(Shoe shoe, ShoeInputDto input)
     {
         shoe.Drop = input.Drop;
+        shoe.GeneralWidth = input.GeneralWidth;
+        shoe.Cushioning = input.Cushioning;
+        shoe.SoleFlexibility = input.SoleFlexibility;
+        shoe.HeelCounterHardness = input.HeelCounterHardness;
+        shoe.ToeBoxWidth = input.ToeBoxWidth;
+
+        // Keeps the links that stay, so the same key isn't deleted and inserted again
+        var wanted = input.Surfaces.ToDictionary(s => s.SurfaceId!.Value, s => s.Suitability!.Value);
+        shoe.Surfaces.RemoveAll(l => !wanted.ContainsKey(l.SurfaceId));
+        foreach (var link in shoe.Surfaces)
+        {
+            link.Suitability = wanted[link.SurfaceId];
+        }
+        shoe.Surfaces.AddRange(wanted
+            .Where(w => !shoe.Surfaces.Any(l => l.SurfaceId == w.Key))
+            .Select(w => new ShoeSurface { SurfaceId = w.Key, Suitability = w.Value }));
+    }
+
+    private Task AddShoeSurfacesAsync(EquipmentDto? found, CancellationToken cancellationToken)
+    {
+        return found is null ? Task.CompletedTask : AddShoeSurfacesAsync([found], cancellationToken);
+    }
+
+    // Loaded separately, as one query for the whole list
+    private async Task AddShoeSurfacesAsync(List<EquipmentDto> list, CancellationToken cancellationToken)
+    {
+        var shoes = list.Where(e => e.EquipmentType == EquipmentType.Shoe).ToList();
+        if (shoes.Count == 0)
+        {
+            return;
+        }
+
+        var shoeIds = shoes.Select(s => s.Id).ToList();
+        var links = (await db.ShoeSurfaces
+            .Where(l => shoeIds.Contains(l.ShoeId))
+            .Select(l => new { l.ShoeId, Surface = new ShoeSurfaceDto { SurfaceId = l.SurfaceId, SurfaceName = l.Surface!.Name, Suitability = l.Suitability } })
+            .ToListAsync(cancellationToken))
+            .ToLookup(l => l.ShoeId, l => l.Surface);
+
+        foreach (var shoe in shoes)
+        {
+            shoe.Surfaces = links[shoe.Id]
+                .OrderByDescending(s => s.Suitability)
+                .ThenBy(s => s.SurfaceName, SwedishOrder)
+                .ToList();
+        }
     }
 
     private static IQueryable<EquipmentDto> ToDto(IQueryable<Equipment> equipment)
@@ -97,7 +155,12 @@ public class EquipmentRepository(TrsDbContext db) : IEquipmentRepository
             BrandName = e.Brand!.Name,
             ShortDescriptionMarkdown = e.ShortDescriptionMarkdown,
             DescriptionMarkdown = e.DescriptionMarkdown,
-            Drop = e is Shoe ? ((Shoe)e).Drop : null
+            Drop = e is Shoe ? ((Shoe)e).Drop : null,
+            GeneralWidth = e is Shoe ? ((Shoe)e).GeneralWidth : null,
+            Cushioning = e is Shoe ? ((Shoe)e).Cushioning : null,
+            SoleFlexibility = e is Shoe ? ((Shoe)e).SoleFlexibility : null,
+            HeelCounterHardness = e is Shoe ? ((Shoe)e).HeelCounterHardness : null,
+            ToeBoxWidth = e is Shoe ? ((Shoe)e).ToeBoxWidth : null
         });
     }
 }

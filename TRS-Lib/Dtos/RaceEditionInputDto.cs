@@ -14,7 +14,10 @@ public class RaceEditionInputDto : EventInputDto
     [MaxLength(20)]
     public List<int> CategoryIds { get; set; } = [];
 
-    /// <summary>The edition's distances, in the order they should be shown. An update replaces all of them.</summary>
+    /// <summary>
+    /// The edition's distances, in the order they should be shown. On update, a distance with the id of a current distance
+    /// updates it, one without an id is added, and current distances that aren't listed are deleted.
+    /// </summary>
     [MaxLength(50)]
     public List<RaceDistanceInputDto> Distances { get; set; } = [];
 

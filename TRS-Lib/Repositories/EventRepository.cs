@@ -138,7 +138,7 @@ public class EventRepository(TrsDbContext db) : IEventRepository
 
     public Task<bool> UpdateRaceEditionAsync(int id, RaceEditionInputDto input, EventLocation location, CancellationToken cancellationToken = default)
     {
-        return UpdateAsync(db.RaceEditions.Include(r => r.Distances).Include(r => r.CategoryLinks), id, input, location, ApplyRaceEdition, cancellationToken);
+        return UpdateAsync(db.RaceEditions.Include(r => r.Distances).ThenInclude(d => d.Shoes).Include(r => r.CategoryLinks), id, input, location, ApplyRaceEdition, cancellationToken);
     }
 
     public Task<EventDto> CreateTripAsync(TripInputDto input, EventLocation location, CancellationToken cancellationToken = default)
@@ -205,17 +205,28 @@ public class EventRepository(TrsDbContext db) : IEventRepository
     private static void ApplyRaceEdition(RaceEdition race, RaceEditionInputDto input)
     {
         race.RaceId = input.RaceId!.Value;
-        // Replaces all distances; the removed ones are deleted when saving
-        race.Distances.Clear();
-        race.Distances.AddRange(input.Distances.Select(d => new RaceDistance
+        // Distances with the id of a current distance are updated, so their shoe links stay. The rest are new, and
+        // current distances that aren't listed are deleted when saving. The controller has checked the ids.
+        var keptIds = input.Distances.Where(d => d.Id > 0).Select(d => d.Id!.Value).ToHashSet();
+        race.Distances.RemoveAll(d => !keptIds.Contains(d.Id));
+        for (var position = 0; position < input.Distances.Count; position++)
         {
-            Name = d.Name,
-            DistanceMeters = d.DistanceMeters!.Value,
-            ElevationGainMeters = d.ElevationGainMeters,
-            Difficulty = d.Difficulty,
-            Surfaces = d.Surfaces.Select(s => new RaceSurface { SurfaceId = s.SurfaceId!.Value, Percentage = s.Percentage!.Value }).ToList(),
-            Map = d.Map is null ? null : new RaceMap { EmbedUrl = d.Map.EmbedUrl }
-        }));
+            var d = input.Distances[position];
+            var distance = d.Id > 0 ? race.Distances.First(x => x.Id == d.Id) : null;
+            if (distance is null)
+            {
+                distance = new RaceDistance { Name = d.Name };
+                race.Distances.Add(distance);
+            }
+            distance.Position = position;
+            distance.Name = d.Name;
+            distance.DistanceMeters = d.DistanceMeters!.Value;
+            distance.ElevationGainMeters = d.ElevationGainMeters;
+            distance.Difficulty = d.Difficulty;
+            distance.Surfaces = d.Surfaces.Select(s => new RaceSurface { SurfaceId = s.SurfaceId!.Value, Percentage = s.Percentage!.Value }).ToList();
+            distance.Map = d.Map is null ? null : new RaceMap { EmbedUrl = d.Map.EmbedUrl };
+            ApplyDistanceShoes(distance, d);
+        }
         // Keeps the links that stay, so the same key isn't deleted and inserted again
         var categoryIds = input.CategoryIds.Distinct().ToList();
         race.CategoryLinks.RemoveAll(l => !categoryIds.Contains(l.CategoryId));
@@ -225,6 +236,25 @@ public class EventRepository(TrsDbContext db) : IEventRepository
         race.InformationUrl = input.InformationUrl;
         race.RegistrationUrl = input.RegistrationUrl;
         race.DescriptionMarkdown = input.DescriptionMarkdown;
+    }
+
+    // Keeps the links that stay, so the same key isn't deleted and inserted again
+    private static void ApplyDistanceShoes(RaceDistance distance, RaceDistanceInputDto input)
+    {
+        var wanted = input.Shoes.ToDictionary(s => s.ShoeId!.Value, s => s.SurfaceFit!.Value);
+        distance.Shoes.RemoveAll(l => !wanted.ContainsKey(l.ShoeId));
+        foreach (var link in distance.Shoes)
+        {
+            link.SurfaceFit = wanted[link.ShoeId];
+        }
+        distance.Shoes.AddRange(wanted
+            .Where(w => !distance.Shoes.Any(l => l.ShoeId == w.Key))
+            .Select(w => new RaceDistanceShoe { ShoeId = w.Key, SurfaceFit = w.Value }));
+    }
+
+    public Task<List<int>> FindDistanceIdsAsync(int raceEditionId, CancellationToken cancellationToken = default)
+    {
+        return db.RaceDistances.Where(d => d.RaceEditionId == raceEditionId).Select(d => d.Id).ToListAsync(cancellationToken);
     }
 
     private static void ApplyTrip(Trip trip, TripInputDto input)
@@ -237,7 +267,7 @@ public class EventRepository(TrsDbContext db) : IEventRepository
         return found is null ? Task.CompletedTask : AddRaceDetailsAsync([found], cancellationToken);
     }
 
-    // Distances and categories are loaded separately: the surfaces are jsonb and their names come from the Surfaces table
+    // Distances, their shoes and categories are loaded separately: the surfaces are jsonb and their names come from the Surfaces table
     private async Task AddRaceDetailsAsync(List<EventDto> list, CancellationToken cancellationToken)
     {
         var races = list.Where(e => e.EventType == EventType.RaceEdition).ToList();
@@ -249,8 +279,26 @@ public class EventRepository(TrsDbContext db) : IEventRepository
         var raceIds = races.Select(r => r.Id).ToList();
         var distances = await db.RaceDistances.AsNoTracking()
             .Where(d => raceIds.Contains(d.RaceEditionId))
-            .OrderBy(d => d.Id)
+            .OrderBy(d => d.Position).ThenBy(d => d.Id)
             .ToListAsync(cancellationToken);
+        var distanceIds = distances.Select(d => d.Id).ToList();
+        var shoes = (await db.RaceDistanceShoes
+            .Where(l => distanceIds.Contains(l.RaceDistanceId))
+            .Select(l => new
+            {
+                l.RaceDistanceId,
+                Shoe = new RaceDistanceShoeDto
+                {
+                    ShoeId = l.ShoeId,
+                    Name = l.Shoe!.Name,
+                    Slug = l.Shoe.Slug,
+                    BrandName = l.Shoe.Brand!.Name,
+                    ImageUrl = l.Shoe.ImageUrl,
+                    SurfaceFit = l.SurfaceFit
+                }
+            })
+            .ToListAsync(cancellationToken))
+            .ToLookup(l => l.RaceDistanceId, l => l.Shoe);
         var surfaceNames = await db.Surfaces.ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
         var byRace = distances.ToLookup(d => d.RaceEditionId);
         var categories = (await db.RaceCategoryLinks
@@ -276,7 +324,12 @@ public class EventRepository(TrsDbContext db) : IEventRepository
                     SurfaceName = surfaceNames.GetValueOrDefault(s.SurfaceId, ""),
                     Percentage = s.Percentage
                 }).ToList(),
-                Map = d.Map is null ? null : new RaceMapDto { EmbedUrl = d.Map.EmbedUrl }
+                Map = d.Map is null ? null : new RaceMapDto { EmbedUrl = d.Map.EmbedUrl },
+                Shoes = shoes[d.Id]
+                    .OrderByDescending(s => s.SurfaceFit)
+                    .ThenBy(s => s.BrandName, SwedishOrder)
+                    .ThenBy(s => s.Name, SwedishOrder)
+                    .ToList()
             }).ToList();
         }
     }

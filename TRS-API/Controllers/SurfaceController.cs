@@ -89,11 +89,11 @@ public class SurfaceController(ISurfaceRepository surfaces) : ControllerBase
     }
 
     /// <summary>Deletes a surface.</summary>
-    /// <remarks>A surface that a race distance uses cannot be deleted.</remarks>
+    /// <remarks>A surface that a race distance uses, or that a shoe is rated for, cannot be deleted.</remarks>
     /// <param name="id">The surface's id.</param>
     /// <response code="204">The surface was deleted.</response>
     /// <response code="404">The surface does not exist.</response>
-    /// <response code="409">A race distance uses the surface.</response>
+    /// <response code="409">A race distance uses the surface, or a shoe is rated for it.</response>
     [HttpDelete("{id:int}")]
     [Authorize(Policy = Policies.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -103,7 +103,7 @@ public class SurfaceController(ISurfaceRepository surfaces) : ControllerBase
     {
         if (await surfaces.IsInUseAsync(id, cancellationToken))
         {
-            return Problem(statusCode: StatusCodes.Status409Conflict, title: "A race distance uses the surface.");
+            return Problem(statusCode: StatusCodes.Status409Conflict, title: "A race distance uses the surface, or a shoe is rated for it.");
         }
 
         return await surfaces.DeleteAsync(id, cancellationToken) ? NoContent() : NotFound();

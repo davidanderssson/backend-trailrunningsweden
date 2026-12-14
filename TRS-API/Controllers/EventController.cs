@@ -20,7 +20,8 @@ public class EventController(
     IUserRepository users,
     ISurfaceRepository surfaces,
     IRaceCategoryRepository raceCategories,
-    IRaceRepository races) : ControllerBase
+    IRaceRepository races,
+    IEquipmentRepository equipment) : ControllerBase
 {
     // Year and month filters follow Swedish local time, so an event at 00:30 on 1 June counts as June
     private static readonly TimeZoneInfo SwedishTime = TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
@@ -114,7 +115,7 @@ public class EventController(
     /// Each distance's surface percentages may add up to at most 1 (100%).
     /// </remarks>
     /// <response code="201">The race edition was created.</response>
-    /// <response code="400">The request body is invalid, or the organization, race, a race category or a surface does not exist, or the location is invalid.</response>
+    /// <response code="400">The request body is invalid; the organization, race, a race category, a surface or a shoe does not exist; a distance id isn't one of the edition's distances; or the location is invalid.</response>
     /// <response code="403">The logged in user is not an approved member of the organization, nor an admin.</response>
     /// <response code="409">Another event already has that slug.</response>
     [HttpPost("race-editions")]
@@ -126,7 +127,7 @@ public class EventController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> CreateRaceEdition(RaceEditionInputDto dto, CancellationToken cancellationToken)
     {
-        if (await InvalidRaceReferencesProblemAsync(dto, cancellationToken) is { } problem)
+        if (await InvalidRaceReferencesProblemAsync(dto, [], cancellationToken) is { } problem)
         {
             return problem;
         }
@@ -138,11 +139,12 @@ public class EventController(
     /// <remarks>
     /// The logged in user must be an approved member of the edition's organization, or an admin. Moving the edition to
     /// another organization also requires being an approved member of that one.
-    /// The distances in the request replace all of the edition's current distances.
+    /// A distance with the id of one of the edition's current distances updates it, keeping its id; one without an id
+    /// is added; current distances that aren't listed are deleted, together with their shoe links.
     /// </remarks>
     /// <param name="id">The race edition's id.</param>
     /// <response code="200">The updated race edition.</response>
-    /// <response code="400">The request body is invalid, or the organization, race, a race category or a surface does not exist, or the location is invalid.</response>
+    /// <response code="400">The request body is invalid; the organization, race, a race category, a surface or a shoe does not exist; a distance id isn't one of the edition's distances; or the location is invalid.</response>
     /// <response code="403">The logged in user may not edit the edition, or may not move it to that organization.</response>
     /// <response code="404">No race edition has that id.</response>
     /// <response code="409">Another event already has that slug.</response>
@@ -156,7 +158,8 @@ public class EventController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> UpdateRaceEdition(int id, RaceEditionInputDto dto, CancellationToken cancellationToken)
     {
-        if (await InvalidRaceReferencesProblemAsync(dto, cancellationToken) is { } problem)
+        var currentDistanceIds = await events.FindDistanceIdsAsync(id, cancellationToken);
+        if (await InvalidRaceReferencesProblemAsync(dto, currentDistanceIds, cancellationToken) is { } problem)
         {
             return problem;
         }
@@ -333,9 +336,29 @@ public class EventController(
         return Ok(await events.FindAsync(id, cancellationToken));
     }
 
-    // Checks the race, the categories, and the surfaces: their ids are stored in jsonb without a foreign key
-    private async Task<IActionResult?> InvalidRaceReferencesProblemAsync(RaceEditionInputDto dto, CancellationToken cancellationToken)
+    // Checks the race, the categories, the shoes, the distance ids against the edition's current distances (none when
+    // creating), and the surfaces: their ids are stored in jsonb without a foreign key
+    private async Task<IActionResult?> InvalidRaceReferencesProblemAsync(
+        RaceEditionInputDto dto, List<int> currentDistanceIds, CancellationToken cancellationToken)
     {
+        var distanceIds = dto.Distances.Where(d => d.Id > 0).Select(d => d.Id!.Value).ToList();
+        if (distanceIds.Count != distanceIds.Distinct().Count())
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Each distance id may only be listed once.");
+        }
+        var foreignDistances = distanceIds.Except(currentDistanceIds).ToList();
+        if (foreignDistances.Count > 0)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest,
+                title: $"Distance {string.Join(", ", foreignDistances)} is not one of the race edition's distances.");
+        }
+
+        var missingShoes = await equipment.FindMissingShoesAsync(dto.Distances.SelectMany(d => d.Shoes).Select(s => s.ShoeId!.Value), cancellationToken);
+        if (missingShoes.Count > 0)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"Shoe {string.Join(", ", missingShoes)} does not exist.");
+        }
+
         if (await races.FindAsync(dto.RaceId!.Value, cancellationToken) is null)
         {
             return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"Race {dto.RaceId} does not exist.");
