@@ -341,6 +341,20 @@ GET {{TRS_API_HostAddress}}/equipment/slug/hoka-speedgoat-6
 X-API-KEY: {{ApiKey}}
 
 ### Create a shoe (admins only)
+POST {{TRS_API_HostAddress}}/equipment/shoes/surface-fit
+X-API-KEY: {{ApiKey}}
+Content-Type: application/json
+
+{
+  "surfaces": [
+    { "surfaceId": 3, "percentage": 0.8 },
+    { "surfaceId": 1, "percentage": 0.2 }
+  ],
+  "minFit": 0.5
+}
+
+###
+
 POST {{TRS_API_HostAddress}}/equipment/shoes
 X-API-KEY: {{ApiKey}}
 Authorization: Bearer {{AccessToken}}

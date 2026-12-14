@@ -223,8 +223,8 @@ public class EventRepository(TrsDbContext db) : IEventRepository
             distance.DistanceMeters = d.DistanceMeters!.Value;
             distance.ElevationGainMeters = d.ElevationGainMeters;
             distance.Difficulty = d.Difficulty;
-            distance.Surfaces = d.Surfaces.Select(s => new RaceSurface { SurfaceId = s.SurfaceId!.Value, Percentage = s.Percentage!.Value }).ToList();
-            distance.Map = d.Map is null ? null : new RaceMap { EmbedUrl = d.Map.EmbedUrl };
+            distance.Surfaces = d.Surfaces.Select(s => new RaceDistanceSurface { SurfaceId = s.SurfaceId!.Value, Percentage = s.Percentage!.Value }).ToList();
+            distance.Map = d.Map is null ? null : new RaceDistanceMap { EmbedUrl = d.Map.EmbedUrl };
             ApplyDistanceShoes(distance, d);
         }
         // Keeps the links that stay, so the same key isn't deleted and inserted again
@@ -317,14 +317,14 @@ public class EventRepository(TrsDbContext db) : IEventRepository
                 DistanceMeters = d.DistanceMeters,
                 ElevationGainMeters = d.ElevationGainMeters,
                 Difficulty = d.Difficulty,
-                Surfaces = d.Surfaces.Select(s => new RaceSurfaceDto
+                Surfaces = d.Surfaces.Select(s => new RaceDistanceSurfaceDto
                 {
                     SurfaceId = s.SurfaceId,
                     // A surface can't be deleted while in use, so a missing name shouldn't happen
                     SurfaceName = surfaceNames.GetValueOrDefault(s.SurfaceId, ""),
                     Percentage = s.Percentage
                 }).ToList(),
-                Map = d.Map is null ? null : new RaceMapDto { EmbedUrl = d.Map.EmbedUrl },
+                Map = d.Map is null ? null : new RaceDistanceMapDto { EmbedUrl = d.Map.EmbedUrl },
                 Shoes = shoes[d.Id]
                     .OrderByDescending(s => s.SurfaceFit)
                     .ThenBy(s => s.BrandName, SwedishOrder)

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using TRS_Lib.Data;
 using TRS_Lib.Dtos;
 using TRS_Lib.Models;
+using TRS_Lib.Services;
 
 namespace TRS_Lib.Repositories;
 
@@ -72,6 +73,49 @@ public class EquipmentRepository(TrsDbContext db) : IEquipmentRepository
         var wanted = ids.Distinct().ToList();
         var existing = await db.Shoes.Where(s => wanted.Contains(s.Id)).Select(s => s.Id).ToListAsync(cancellationToken);
         return wanted.Except(existing).ToList();
+    }
+
+    public async Task<List<ShoeSurfaceFitDto>> ListShoesBySurfaceFitAsync(
+        IReadOnlyCollection<(int SurfaceId, decimal Share)> surfaces, decimal? minFit, CancellationToken cancellationToken = default)
+    {
+        var surfaceIds = surfaces.Select(s => s.SurfaceId).ToList();
+        // Shoes without a rating for any of the surfaces would only get the unknown value, so they're left out
+        var shoes = await db.Shoes
+            .Where(s => s.Surfaces.Any(l => surfaceIds.Contains(l.SurfaceId)))
+            .Select(s => new
+            {
+                s.Id,
+                s.Name,
+                s.Slug,
+                BrandName = s.Brand!.Name,
+                s.Price,
+                s.ImageUrl,
+                Ratings = s.Surfaces.Where(l => surfaceIds.Contains(l.SurfaceId)).Select(l => new { l.SurfaceId, l.Suitability }).ToList()
+            })
+            .ToListAsync(cancellationToken);
+
+        return shoes
+            .Select(s =>
+            {
+                var result = ShoeSurfaceFit.Calculate(surfaces, s.Ratings.ToDictionary(r => r.SurfaceId, r => r.Suitability));
+                return new ShoeSurfaceFitDto
+                {
+                    ShoeId = s.Id,
+                    Name = s.Name,
+                    Slug = s.Slug,
+                    BrandName = s.BrandName,
+                    Price = s.Price,
+                    ImageUrl = s.ImageUrl,
+                    SurfaceFit = result.Fit,
+                    RatedShare = result.RatedShare
+                };
+            })
+            .Where(s => minFit is null || s.SurfaceFit >= minFit)
+            .OrderByDescending(s => s.SurfaceFit)
+            .ThenByDescending(s => s.RatedShare)
+            .ThenBy(s => s.BrandName, SwedishOrder)
+            .ThenBy(s => s.Name, SwedishOrder)
+            .ToList();
     }
 
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)

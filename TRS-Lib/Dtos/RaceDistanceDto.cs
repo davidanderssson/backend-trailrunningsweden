@@ -21,10 +21,10 @@ public class RaceDistanceDto
     public int? Difficulty { get; set; }
 
     /// <summary>What the course is made of.</summary>
-    public required List<RaceSurfaceDto> Surfaces { get; set; }
+    public required List<RaceDistanceSurfaceDto> Surfaces { get; set; }
 
     /// <summary>A map of the course.</summary>
-    public RaceMapDto? Map { get; set; }
+    public RaceDistanceMapDto? Map { get; set; }
 
     /// <summary>Shoes suited for the distance, best fit first.</summary>
     public List<RaceDistanceShoeDto> Shoes { get; set; } = [];

@@ -1,6 +1,6 @@
 namespace TRS_Lib.Models;
 
-public class RaceSurface
+public class RaceDistanceSurface
 {
     public int SurfaceId { get; set; }
     // Share of the distance, 0.82 = 82%

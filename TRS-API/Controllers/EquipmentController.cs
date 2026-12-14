@@ -55,6 +55,33 @@ public class EquipmentController(IEquipmentRepository equipment, IBrandRepositor
         return found is null ? NotFound() : Ok(found);
     }
 
+    /// <summary>Finds shoes suited for a distance's surfaces.</summary>
+    /// <remarks>
+    /// Returns the shoes rated for at least one of the surfaces, best fit first, each with its computed surface fit
+    /// from 0 to 1. The fit is the weighted geometric mean of the shoe's suitability for each surface, weighted by the
+    /// surface's share: good matches raise it, and a poor match on a sizeable share pulls it down much more than a
+    /// plain average would. For example, 80% trail at 0.95 and 20% asphalt at 0.05 gives 0.53, where an average would
+    /// give 0.77. Surfaces the shoe isn't rated for count as 0.5; ratedShare tells how much of the distance the shoe's
+    /// ratings cover. Needs only the API key.
+    /// </remarks>
+    /// <response code="200">The shoes, best fit first.</response>
+    /// <response code="400">The request body is invalid, or a surface does not exist.</response>
+    [HttpPost("shoes/surface-fit")]
+    [Consumes("application/json")]
+    [ProducesResponseType<List<ShoeSurfaceFitDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ShoesBySurfaceFit(ShoeSurfaceFitRequestDto dto, CancellationToken cancellationToken)
+    {
+        var missing = await surfaces.FindMissingAsync(dto.Surfaces.Select(s => s.SurfaceId!.Value), cancellationToken);
+        if (missing.Count > 0)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"Surface {string.Join(", ", missing)} does not exist.");
+        }
+
+        var distanceSurfaces = dto.Surfaces.Select(s => (s.SurfaceId!.Value, s.Percentage!.Value)).ToList();
+        return Ok(await equipment.ListShoesBySurfaceFitAsync(distanceSurfaces, dto.MinFit, cancellationToken));
+    }
+
     /// <summary>Creates a shoe.</summary>
     /// <response code="201">The shoe was created.</response>
     /// <response code="400">The request body is invalid, or the brand or a surface does not exist.</response>

@@ -12,9 +12,9 @@ public class RaceDistance
     public int? ElevationGainMeters { get; set; }
     public int? Difficulty { get; set; }
     // Stored as jsonb. SurfaceId has no foreign key, so the API checks that the surfaces exist.
-    public List<RaceSurface> Surfaces { get; set; } = [];
+    public List<RaceDistanceSurface> Surfaces { get; set; } = [];
     // Stored as jsonb
-    public RaceMap? Map { get; set; }
+    public RaceDistanceMap? Map { get; set; }
     // Shoes suited for the distance
     public List<RaceDistanceShoe> Shoes { get; set; } = [];
 

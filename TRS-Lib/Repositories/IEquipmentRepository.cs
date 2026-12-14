@@ -14,5 +14,8 @@ public interface IEquipmentRepository
     Task<bool> UpdateShoeAsync(int id, ShoeInputDto input, CancellationToken cancellationToken = default);
     // The ids among these that no shoe has (other equipment types count as missing)
     Task<List<int>> FindMissingShoesAsync(IEnumerable<int> ids, CancellationToken cancellationToken = default);
+    // Shoes rated for at least one of the surfaces, with their computed fit (ShoeSurfaceFit), best fit first
+    Task<List<ShoeSurfaceFitDto>> ListShoesBySurfaceFitAsync(
+        IReadOnlyCollection<(int SurfaceId, decimal Share)> surfaces, decimal? minFit, CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
 }

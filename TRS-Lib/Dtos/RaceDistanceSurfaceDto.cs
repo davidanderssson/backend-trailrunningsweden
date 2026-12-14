@@ -1,6 +1,6 @@
 namespace TRS_Lib.Dtos;
 
-public class RaceSurfaceDto
+public class RaceDistanceSurfaceDto
 {
     /// <example>3</example>
     public int SurfaceId { get; set; }

@@ -5532,7 +5532,7 @@ namespace TRS_Lib.Migrations
                     b.Property<int>("RaceEditionId")
                         .HasColumnType("integer");
 
-                    b.ComplexProperty(typeof(Dictionary<string, object>), "Map", "TRS_Lib.Models.RaceDistance.Map#RaceMap", b1 =>
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Map", "TRS_Lib.Models.RaceDistance.Map#RaceDistanceMap", b1 =>
                         {
                             b1.Property<string>("EmbedUrl");
 
@@ -5541,7 +5541,7 @@ namespace TRS_Lib.Migrations
                                 .HasColumnType("jsonb");
                         });
 
-                    b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Surfaces", "TRS_Lib.Models.RaceDistance.Surfaces#RaceSurface", b1 =>
+                    b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Surfaces", "TRS_Lib.Models.RaceDistance.Surfaces#RaceDistanceSurface", b1 =>
                         {
                             b1.IsRequired();
 

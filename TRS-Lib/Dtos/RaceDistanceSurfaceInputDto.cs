@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace TRS_Lib.Dtos;
 
-public class RaceSurfaceInputDto
+public class RaceDistanceSurfaceInputDto
 {
     /// <summary>The id of a surface from GET /surface.</summary>
     /// <example>3</example>

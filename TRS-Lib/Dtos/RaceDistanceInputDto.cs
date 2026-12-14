@@ -33,10 +33,10 @@ public class RaceDistanceInputDto : IValidatableObject
 
     /// <summary>What the course is made of. The percentages may not add up to more than 1 (100%).</summary>
     [MaxLength(20)]
-    public List<RaceSurfaceInputDto> Surfaces { get; set; } = [];
+    public List<RaceDistanceSurfaceInputDto> Surfaces { get; set; } = [];
 
     /// <summary>A map of the course.</summary>
-    public RaceMapDto? Map { get; set; }
+    public RaceDistanceMapDto? Map { get; set; }
 
     /// <summary>Shoes suited for the distance. They replace the distance's current shoes; each shoe may be listed once.</summary>
     [MaxLength(100)]

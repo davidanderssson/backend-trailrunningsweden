@@ -1,6 +1,6 @@
 namespace TRS_Lib.Models;
 
-public class RaceMap
+public class RaceDistanceMap
 {
     public string? EmbedUrl { get; set; }
 }
