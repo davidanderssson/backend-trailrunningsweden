@@ -4,6 +4,6 @@ namespace TRS_Lib.Models;
 public class Race
 {
     public int Id { get; set; }
-    public required string Name { get; set; }
+    public required LocalizedText Name { get; set; }
     public List<RaceEdition> Editions { get; set; } = [];
 }

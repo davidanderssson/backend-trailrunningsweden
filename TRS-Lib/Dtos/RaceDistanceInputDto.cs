@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using TRS_Lib.Validation;
 
 namespace TRS_Lib.Dtos;
 
@@ -12,9 +13,9 @@ public class RaceDistanceInputDto : IValidatableObject
     [Range(0, int.MaxValue)]
     public int? Id { get; set; }
 
-    /// <example>Ultra 66K</example>
-    [Required, MaxLength(100)]
-    public required string Name { get; set; }
+    /// <summary>The name, per language, at most 100 characters. Swedish is required.</summary>
+    [Required, LocalizedMaxLength(100)]
+    public required LocalizedTextDto Name { get; set; }
 
     /// <summary>The distance in meters.</summary>
     /// <example>66000</example>

@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using TRS_Lib.Data.Seed;
 using TRS_Lib.Models;
 
 namespace TRS_Lib.Data;
@@ -102,11 +101,12 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
                 .HasValue<RaceEdition>(EventType.RaceEdition)
                 .HasValue<Trip>(EventType.Trip);
             eventEntity.Property("EventType").HasConversion<string>().HasMaxLength(50);
-            eventEntity.Property(e => e.Name).HasMaxLength(200);
-            eventEntity.Property(e => e.Slug).HasMaxLength(200);
-            eventEntity.Property(e => e.Location).HasMaxLength(200);
+            // Texts per language are stored as jsonb. The slugs' unique indexes (one per language, on the
+            // jsonb values) are created in the LocalizeTexts migration, since EF can't index jsonb properties.
+            eventEntity.ComplexProperty(e => e.Name, text => text.ToJson());
+            eventEntity.ComplexProperty(e => e.Slug, text => text.ToJson());
+            eventEntity.ComplexProperty(e => e.Location, text => text.ToJson());
             eventEntity.Property(e => e.Status).HasConversion<string>().HasMaxLength(20);
-            eventEntity.HasIndex(e => e.Slug).IsUnique();
             eventEntity.HasIndex(e => e.StartAt);
             // An organization with events can't be deleted until its events are removed
             eventEntity.HasOne(e => e.Organization)
@@ -131,7 +131,7 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
         modelBuilder.Entity<Race>(race =>
         {
             race.HasKey(r => r.Id);
-            race.Property(r => r.Name).HasMaxLength(200);
+            race.ComplexProperty(r => r.Name, text => text.ToJson());
         });
 
         modelBuilder.Entity<RaceEdition>(edition =>
@@ -146,7 +146,7 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
             edition.HasIndex(e => e.RaceId);
             edition.Property(e => e.InformationUrl).HasMaxLength(2048);
             edition.Property(e => e.RegistrationUrl).HasMaxLength(2048);
-            // DescriptionMarkdown has no max length (text)
+            edition.ComplexProperty(e => e.DescriptionMarkdown, text => text.ToJson());
         });
 
         // Removed together with the edition. A category in use can't be deleted until no edition uses it
@@ -200,8 +200,8 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
         modelBuilder.Entity<Brand>(brand =>
         {
             brand.HasKey(b => b.Id);
-            brand.Property(b => b.Name).HasMaxLength(100);
-            brand.HasIndex(b => b.Name).IsUnique();
+            // Unique on the Swedish name: the index is created in the LocalizeTexts migration, since EF can't index jsonb properties
+            brand.ComplexProperty(b => b.Name, text => text.ToJson());
             brand.Property(b => b.Url).HasMaxLength(2048);
             brand.Property(b => b.LogoUrl).HasMaxLength(2048);
         });
@@ -288,15 +288,14 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
         modelBuilder.Entity<RaceCategory>(category =>
         {
             category.HasKey(c => c.Id);
-            category.Property(c => c.Name).HasMaxLength(100);
-            category.HasIndex(c => c.Name).IsUnique();
-            category.HasData(RaceCategorySeed.Categories);
+            // Unique on the Swedish name: the index is created in the LocalizeTexts migration, since EF can't index jsonb properties
+            category.ComplexProperty(c => c.Name, text => text.ToJson());
         });
 
         modelBuilder.Entity<RaceDistance>(distance =>
         {
             distance.HasKey(d => d.Id);
-            distance.Property(d => d.Name).HasMaxLength(100);
+            distance.ComplexProperty(d => d.Name, text => text.ToJson());
             distance.HasOne(d => d.RaceEdition)
                 .WithMany(e => e.Distances)
                 .HasForeignKey(d => d.RaceEditionId)
@@ -309,9 +308,8 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
         modelBuilder.Entity<Surface>(surface =>
         {
             surface.HasKey(s => s.Id);
-            surface.Property(s => s.Name).HasMaxLength(100);
-            surface.HasIndex(s => s.Name).IsUnique();
-            surface.HasData(SurfaceSeed.Surfaces);
+            // Unique on the Swedish name: the index is created in the LocalizeTexts migration, since EF can't index jsonb properties
+            surface.ComplexProperty(s => s.Name, text => text.ToJson());
         });
 
         modelBuilder.Entity<Trip>(trip =>
@@ -320,31 +318,33 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
             trip.Property(t => t.Price).HasPrecision(7, 2);
         });
 
-        // Geography is reference data, so deletes are restricted rather than cascading
+        // Geography is reference data, so deletes are restricted rather than cascading. The starting data (countries,
+        // Swedish provinces and municipalities, surfaces and race categories) was inserted by earlier migrations;
+        // EF can't seed rows with jsonb texts (LocalizedText), so it is no longer seeded here.
         modelBuilder.Entity<Country>(country =>
         {
             country.HasKey(c => c.Id);
-            country.Property(c => c.Name).HasMaxLength(100);
-            country.HasIndex(c => c.Name).IsUnique();
-            country.HasData([SwedenSeed.Country, .. WorldCountriesSeed.GetCountries()]);
+            // Unique on the Swedish name: the index is created in the LocalizeTexts migration, since EF can't index jsonb properties
+            country.ComplexProperty(c => c.Name, text => text.ToJson());
         });
 
         modelBuilder.Entity<Province>(province =>
         {
             province.HasKey(p => p.Id);
-            province.Property(p => p.Name).HasMaxLength(100);
+            // Unique on country and Swedish name: the index is created in the LocalizeTexts migration
+            province.ComplexProperty(p => p.Name, text => text.ToJson());
             province.HasOne(p => p.Country)
                 .WithMany()
                 .HasForeignKey(p => p.CountryId)
                 .OnDelete(DeleteBehavior.Restrict);
-            province.HasIndex(p => new { p.CountryId, p.Name }).IsUnique();
-            province.HasData(SwedenSeed.GetProvinces());
+            province.HasIndex(p => p.CountryId);
         });
 
         modelBuilder.Entity<Municipality>(municipality =>
         {
             municipality.HasKey(m => m.Id);
-            municipality.Property(m => m.Name).HasMaxLength(100);
+            // Unique on main province and Swedish name: the index is created in the LocalizeTexts migration
+            municipality.ComplexProperty(m => m.Name, text => text.ToJson());
             municipality.HasOne(m => m.Province)
                 .WithMany()
                 .HasForeignKey(m => m.ProvinceId)
@@ -353,9 +353,8 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
                 .WithMany()
                 .HasForeignKey(m => m.CountryId)
                 .OnDelete(DeleteBehavior.Restrict);
-            municipality.HasIndex(m => new { m.ProvinceId, m.Name }).IsUnique();
+            municipality.HasIndex(m => m.ProvinceId);
             municipality.HasIndex(m => m.CountryId);
-            municipality.HasData(SwedenSeed.GetMunicipalities());
         });
 
         modelBuilder.Entity<MunicipalityProvince>(link =>
@@ -370,7 +369,6 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
                 .HasForeignKey(l => l.ProvinceId)
                 .OnDelete(DeleteBehavior.Restrict);
             link.HasIndex(l => l.ProvinceId);
-            link.HasData(SwedenSeed.GetMunicipalityProvinces());
         });
     }
 }

@@ -13,23 +13,23 @@ public class RaceRepository(TrsDbContext db) : IRaceRepository
 
     public async Task<List<RaceDto>> ListAsync(CancellationToken cancellationToken = default)
     {
-        var races = await db.Races.Select(r => new RaceDto { Id = r.Id, Name = r.Name }).ToListAsync(cancellationToken);
-        return races.OrderBy(r => r.Name, SwedishOrder).ThenBy(r => r.Id).ToList();
+        var races = await db.Races.Select(r => new RaceDto { Id = r.Id, Name = LocalizedTextDto.From(r.Name)! }).ToListAsync(cancellationToken);
+        return races.OrderBy(r => r.Name.Sv, SwedishOrder).ThenBy(r => r.Id).ToList();
     }
 
     public Task<RaceDto?> FindAsync(int id, CancellationToken cancellationToken = default)
     {
         return db.Races.Where(r => r.Id == id)
-            .Select(r => new RaceDto { Id = r.Id, Name = r.Name })
+            .Select(r => new RaceDto { Id = r.Id, Name = LocalizedTextDto.From(r.Name)! })
             .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<RaceDto> CreateAsync(RaceInputDto input, CancellationToken cancellationToken = default)
     {
-        var race = new Race { Name = input.Name };
+        var race = new Race { Name = input.Name.ToModel() };
         db.Races.Add(race);
         await db.SaveChangesAsync(cancellationToken);
-        return new RaceDto { Id = race.Id, Name = race.Name };
+        return new RaceDto { Id = race.Id, Name = LocalizedTextDto.From(race.Name)! };
     }
 
     public async Task<RaceDto?> UpdateAsync(int id, RaceInputDto input, CancellationToken cancellationToken = default)
@@ -40,9 +40,9 @@ public class RaceRepository(TrsDbContext db) : IRaceRepository
             return null;
         }
 
-        race.Name = input.Name;
+        race.Name = input.Name.ToModel();
         await db.SaveChangesAsync(cancellationToken);
-        return new RaceDto { Id = race.Id, Name = race.Name };
+        return new RaceDto { Id = race.Id, Name = LocalizedTextDto.From(race.Name)! };
     }
 
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)

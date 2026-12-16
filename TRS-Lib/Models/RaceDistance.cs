@@ -7,7 +7,7 @@ public class RaceDistance
     public RaceEdition? RaceEdition { get; set; }
     // Where the distance is shown among the edition's distances, from 0
     public int Position { get; set; }
-    public required string Name { get; set; }
+    public required LocalizedText Name { get; set; }
     public int DistanceMeters { get; set; }
     public int? ElevationGainMeters { get; set; }
     public int? Difficulty { get; set; }

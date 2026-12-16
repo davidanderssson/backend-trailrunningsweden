@@ -14,23 +14,23 @@ public class GeographyRepository(TrsDbContext db) : IGeographyRepository
     public async Task<List<CountryDto>> ListCountriesAsync(bool includeHidden, CancellationToken cancellationToken = default)
     {
         var query = includeHidden ? db.Countries : db.Countries.Where(c => c.Display);
-        var countries = await query.Select(c => new CountryDto { Id = c.Id, Name = c.Name, Display = c.Display }).ToListAsync(cancellationToken);
-        return countries.OrderBy(c => c.Name, SwedishOrder).ToList();
+        var countries = await query.Select(c => new CountryDto { Id = c.Id, Name = LocalizedTextDto.From(c.Name)!, Display = c.Display }).ToListAsync(cancellationToken);
+        return countries.OrderBy(c => c.Name.Sv, SwedishOrder).ToList();
     }
 
     public Task<CountryDto?> FindCountryAsync(int id, CancellationToken cancellationToken = default)
     {
         return db.Countries.Where(c => c.Id == id)
-            .Select(c => new CountryDto { Id = c.Id, Name = c.Name, Display = c.Display })
+            .Select(c => new CountryDto { Id = c.Id, Name = LocalizedTextDto.From(c.Name)!, Display = c.Display })
             .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<CountryDto> CreateCountryAsync(CountryInputDto input, CancellationToken cancellationToken = default)
     {
-        var country = new Country { Name = input.Name, Display = input.Display!.Value };
+        var country = new Country { Name = input.Name.ToModel(), Display = input.Display!.Value };
         db.Countries.Add(country);
         await db.SaveChangesAsync(cancellationToken);
-        return new CountryDto { Id = country.Id, Name = country.Name, Display = country.Display };
+        return new CountryDto { Id = country.Id, Name = LocalizedTextDto.From(country.Name)!, Display = country.Display };
     }
 
     public async Task<CountryDto?> UpdateCountryAsync(int id, CountryInputDto input, CancellationToken cancellationToken = default)
@@ -41,10 +41,10 @@ public class GeographyRepository(TrsDbContext db) : IGeographyRepository
             return null;
         }
 
-        country.Name = input.Name;
+        country.Name = input.Name.ToModel();
         country.Display = input.Display!.Value;
         await db.SaveChangesAsync(cancellationToken);
-        return new CountryDto { Id = country.Id, Name = country.Name, Display = country.Display };
+        return new CountryDto { Id = country.Id, Name = LocalizedTextDto.From(country.Name)!, Display = country.Display };
     }
 
     public async Task<bool> DeleteCountryAsync(int id, CancellationToken cancellationToken = default)
@@ -65,14 +65,14 @@ public class GeographyRepository(TrsDbContext db) : IGeographyRepository
             query = query.Where(p => p.CountryId == countryId);
         }
 
-        var provinces = await query.Select(p => new ProvinceDto { Id = p.Id, CountryId = p.CountryId, Name = p.Name }).ToListAsync(cancellationToken);
-        return provinces.OrderBy(p => p.Name, SwedishOrder).ToList();
+        var provinces = await query.Select(p => new ProvinceDto { Id = p.Id, CountryId = p.CountryId, Name = LocalizedTextDto.From(p.Name)! }).ToListAsync(cancellationToken);
+        return provinces.OrderBy(p => p.Name.Sv, SwedishOrder).ToList();
     }
 
     public Task<ProvinceDto?> FindProvinceAsync(int id, CancellationToken cancellationToken = default)
     {
         return db.Provinces.Where(p => p.Id == id)
-            .Select(p => new ProvinceDto { Id = p.Id, CountryId = p.CountryId, Name = p.Name })
+            .Select(p => new ProvinceDto { Id = p.Id, CountryId = p.CountryId, Name = LocalizedTextDto.From(p.Name)! })
             .FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -83,10 +83,10 @@ public class GeographyRepository(TrsDbContext db) : IGeographyRepository
             return null;
         }
 
-        var province = new Province { CountryId = input.CountryId, Name = input.Name };
+        var province = new Province { CountryId = input.CountryId, Name = input.Name.ToModel() };
         db.Provinces.Add(province);
         await db.SaveChangesAsync(cancellationToken);
-        return new ProvinceDto { Id = province.Id, CountryId = province.CountryId, Name = province.Name };
+        return new ProvinceDto { Id = province.Id, CountryId = province.CountryId, Name = LocalizedTextDto.From(province.Name)! };
     }
 
     public async Task<ProvinceDto?> UpdateProvinceAsync(int id, ProvinceInputDto input, CancellationToken cancellationToken = default)
@@ -113,11 +113,11 @@ public class GeographyRepository(TrsDbContext db) : IGeographyRepository
         }
 
         province.CountryId = input.CountryId;
-        province.Name = input.Name;
+        province.Name = input.Name.ToModel();
         await db.SaveChangesAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
-        return new ProvinceDto { Id = province.Id, CountryId = province.CountryId, Name = province.Name };
+        return new ProvinceDto { Id = province.Id, CountryId = province.CountryId, Name = LocalizedTextDto.From(province.Name)! };
     }
 
     public async Task<bool> DeleteProvinceAsync(int id, CancellationToken cancellationToken = default)
@@ -143,7 +143,7 @@ public class GeographyRepository(TrsDbContext db) : IGeographyRepository
         }
 
         var municipalities = await ToMunicipalityDto(query).ToListAsync(cancellationToken);
-        return municipalities.OrderBy(m => m.Name, SwedishOrder).ToList();
+        return municipalities.OrderBy(m => m.Name.Sv, SwedishOrder).ToList();
     }
 
     public Task<MunicipalityDto?> FindMunicipalityAsync(int id, CancellationToken cancellationToken = default)
@@ -159,7 +159,7 @@ public class GeographyRepository(TrsDbContext db) : IGeographyRepository
             return null;
         }
 
-        var municipality = new Municipality { ProvinceId = input.ProvinceId, CountryId = countryId.Value, Name = input.Name };
+        var municipality = new Municipality { ProvinceId = input.ProvinceId, CountryId = countryId.Value, Name = input.Name.ToModel() };
         municipality.ProvinceLinks.Add(new MunicipalityProvince { ProvinceId = input.ProvinceId });
         db.Municipalities.Add(municipality);
         await db.SaveChangesAsync(cancellationToken);
@@ -187,7 +187,7 @@ public class GeographyRepository(TrsDbContext db) : IGeographyRepository
 
         municipality.ProvinceId = input.ProvinceId;
         municipality.CountryId = countryId.Value;
-        municipality.Name = input.Name;
+        municipality.Name = input.Name.ToModel();
         await db.SaveChangesAsync(cancellationToken);
         return await FindMunicipalityAsync(id, cancellationToken);
     }
@@ -221,7 +221,7 @@ public class GeographyRepository(TrsDbContext db) : IGeographyRepository
             ProvinceId = m.ProvinceId,
             ProvinceIds = m.ProvinceLinks.OrderBy(l => l.ProvinceId).Select(l => l.ProvinceId).ToList(),
             CountryId = m.CountryId,
-            Name = m.Name
+            Name = LocalizedTextDto.From(m.Name)!
         });
     }
 

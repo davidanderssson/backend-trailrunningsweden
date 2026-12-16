@@ -13,23 +13,23 @@ public class SurfaceRepository(TrsDbContext db) : ISurfaceRepository
 
     public async Task<List<SurfaceDto>> ListAsync(CancellationToken cancellationToken = default)
     {
-        var surfaces = await db.Surfaces.Select(s => new SurfaceDto { Id = s.Id, Name = s.Name }).ToListAsync(cancellationToken);
-        return surfaces.OrderBy(s => s.Name, SwedishOrder).ToList();
+        var surfaces = await db.Surfaces.Select(s => new SurfaceDto { Id = s.Id, Name = LocalizedTextDto.From(s.Name)! }).ToListAsync(cancellationToken);
+        return surfaces.OrderBy(s => s.Name.Sv, SwedishOrder).ToList();
     }
 
     public Task<SurfaceDto?> FindAsync(int id, CancellationToken cancellationToken = default)
     {
         return db.Surfaces.Where(s => s.Id == id)
-            .Select(s => new SurfaceDto { Id = s.Id, Name = s.Name })
+            .Select(s => new SurfaceDto { Id = s.Id, Name = LocalizedTextDto.From(s.Name)! })
             .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<SurfaceDto> CreateAsync(SurfaceInputDto input, CancellationToken cancellationToken = default)
     {
-        var surface = new Surface { Name = input.Name };
+        var surface = new Surface { Name = input.Name.ToModel() };
         db.Surfaces.Add(surface);
         await db.SaveChangesAsync(cancellationToken);
-        return new SurfaceDto { Id = surface.Id, Name = surface.Name };
+        return new SurfaceDto { Id = surface.Id, Name = LocalizedTextDto.From(surface.Name)! };
     }
 
     public async Task<SurfaceDto?> UpdateAsync(int id, SurfaceInputDto input, CancellationToken cancellationToken = default)
@@ -40,9 +40,9 @@ public class SurfaceRepository(TrsDbContext db) : ISurfaceRepository
             return null;
         }
 
-        surface.Name = input.Name;
+        surface.Name = input.Name.ToModel();
         await db.SaveChangesAsync(cancellationToken);
-        return new SurfaceDto { Id = surface.Id, Name = surface.Name };
+        return new SurfaceDto { Id = surface.Id, Name = LocalizedTextDto.From(surface.Name)! };
     }
 
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)

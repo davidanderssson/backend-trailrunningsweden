@@ -5,9 +5,9 @@ namespace TRS_Lib.Models;
 public abstract class Event
 {
     public int Id { get; set; }
-    public required string Name { get; set; }
-    // Unique across all events and types, for use in URLs. Set by the client, not generated.
-    public required string Slug { get; set; }
+    public required LocalizedText Name { get; set; }
+    // For use in URLs, per language. No two events share a slug in any language. Set by the client, not generated.
+    public required LocalizedText Slug { get; set; }
     public EventStatus Status { get; set; }
     public DateTimeOffset StartAt { get; set; }
     // Set for events that last more than one day
@@ -24,5 +24,5 @@ public abstract class Event
     public int? MunicipalityId { get; set; }
     public Municipality? Municipality { get; set; }
     // Free text describing where it takes place, e.g. "Start vid Bollstabruks kyrka"
-    public string? Location { get; set; }
+    public LocalizedText? Location { get; set; }
 }

@@ -27,8 +27,8 @@ public class EquipmentDto
     /// <example>1</example>
     public int BrandId { get; set; }
 
-    /// <example>Hoka</example>
-    public required string BrandName { get; set; }
+    /// <summary>Per language.</summary>
+    public required LocalizedTextDto BrandName { get; set; }
 
     /// <summary>A short description in Markdown per language, e.g. for lists.</summary>
     public LocalizedTextDto? ShortDescriptionMarkdown { get; set; }

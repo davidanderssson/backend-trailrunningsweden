@@ -5,8 +5,8 @@ public class BrandDto
     /// <example>1</example>
     public int Id { get; set; }
 
-    /// <example>Hoka</example>
-    public required string Name { get; set; }
+    /// <summary>Per language.</summary>
+    public required LocalizedTextDto Name { get; set; }
 
     /// <summary>The brand's website.</summary>
     /// <example>https://www.hoka.com</example>

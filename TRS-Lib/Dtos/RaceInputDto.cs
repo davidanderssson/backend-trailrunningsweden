@@ -1,11 +1,11 @@
 using System.ComponentModel.DataAnnotations;
+using TRS_Lib.Validation;
 
 namespace TRS_Lib.Dtos;
 
 public class RaceInputDto
 {
-    /// <summary>The race's name, without the year.</summary>
-    /// <example>Höga Kusten Trail</example>
-    [Required, MaxLength(200)]
-    public required string Name { get; set; }
+    /// <summary>The race's name, without the year, per language, at most 200 characters. Swedish is required.</summary>
+    [Required, LocalizedMaxLength(200)]
+    public required LocalizedTextDto Name { get; set; }
 }

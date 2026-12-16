@@ -95,7 +95,7 @@ public class EventController(
     }
 
     /// <summary>Gets an event by its slug.</summary>
-    /// <param name="slug">The event's slug.</param>
+    /// <param name="slug">The event's slug in any language.</param>
     /// <response code="200">The event.</response>
     /// <response code="404">No event has that slug.</response>
     [HttpGet("slug/{slug}")]
@@ -117,7 +117,7 @@ public class EventController(
     /// <response code="201">The race edition was created.</response>
     /// <response code="400">The request body is invalid; the organization, race, a race category, a surface or a shoe does not exist; a distance id isn't one of the edition's distances; or the location is invalid.</response>
     /// <response code="403">The logged in user is not an approved member of the organization, nor an admin.</response>
-    /// <response code="409">Another event already has that slug.</response>
+    /// <response code="409">Another event already uses one of the slugs, in some language.</response>
     [HttpPost("race-editions")]
     [Authorize]
     [Consumes("application/json")]
@@ -147,7 +147,7 @@ public class EventController(
     /// <response code="400">The request body is invalid; the organization, race, a race category, a surface or a shoe does not exist; a distance id isn't one of the edition's distances; or the location is invalid.</response>
     /// <response code="403">The logged in user may not edit the edition, or may not move it to that organization.</response>
     /// <response code="404">No race edition has that id.</response>
-    /// <response code="409">Another event already has that slug.</response>
+    /// <response code="409">Another event already uses one of the slugs, in some language.</response>
     [HttpPut("race-editions/{id:int}")]
     [Authorize]
     [Consumes("application/json")]
@@ -175,7 +175,7 @@ public class EventController(
     /// <response code="201">The trip was created.</response>
     /// <response code="400">The request body is invalid, the organization does not exist, or the location is invalid.</response>
     /// <response code="403">The logged in user is not an approved member of the organization, nor an admin.</response>
-    /// <response code="409">Another event already has that slug.</response>
+    /// <response code="409">Another event already uses one of the slugs, in some language.</response>
     [HttpPost("trips")]
     [Authorize]
     [Consumes("application/json")]
@@ -198,7 +198,7 @@ public class EventController(
     /// <response code="400">The request body is invalid, the organization does not exist, or the location is invalid.</response>
     /// <response code="403">The logged in user may not edit the trip, or may not move it to that organization.</response>
     /// <response code="404">No trip has that id.</response>
-    /// <response code="409">Another event already has that slug.</response>
+    /// <response code="409">Another event already uses one of the slugs, in some language.</response>
     [HttpPut("trips/{id:int}")]
     [Authorize]
     [Consumes("application/json")]
@@ -272,6 +272,11 @@ public class EventController(
             return Problem(statusCode: StatusCodes.Status400BadRequest, title: location.Error);
         }
 
+        if (await events.SlugInUseAsync(dto.Slug, null, cancellationToken))
+        {
+            return SlugInUseProblem();
+        }
+
         try
         {
             var created = await create(location);
@@ -279,7 +284,7 @@ public class EventController(
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
-            return Problem(statusCode: StatusCodes.Status409Conflict, title: "Another event already has that slug.");
+            return SlugInUseProblem();
         }
     }
 
@@ -321,6 +326,11 @@ public class EventController(
             return Problem(statusCode: StatusCodes.Status400BadRequest, title: location.Error);
         }
 
+        if (await events.SlugInUseAsync(dto.Slug, id, cancellationToken))
+        {
+            return SlugInUseProblem();
+        }
+
         try
         {
             if (!await update(location))
@@ -330,11 +340,14 @@ public class EventController(
         }
         catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
-            return Problem(statusCode: StatusCodes.Status409Conflict, title: "Another event already has that slug.");
+            return SlugInUseProblem();
         }
 
         return Ok(await events.FindAsync(id, cancellationToken));
     }
+
+    private ObjectResult SlugInUseProblem() =>
+        Problem(statusCode: StatusCodes.Status409Conflict, title: "Another event already uses one of the slugs, in some language.");
 
     // Checks the race, the categories, the shoes, the distance ids against the edition's current distances (none when
     // creating), and the surfaces: their ids are stored in jsonb without a foreign key

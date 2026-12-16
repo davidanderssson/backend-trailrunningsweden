@@ -12,8 +12,8 @@ public class ShoeSurfaceFitDto
     /// <example>hoka-speedgoat-6</example>
     public required string Slug { get; set; }
 
-    /// <example>Hoka</example>
-    public required string BrandName { get; set; }
+    /// <summary>Per language.</summary>
+    public required LocalizedTextDto BrandName { get; set; }
 
     /// <summary>Price in SEK.</summary>
     /// <example>1999.00</example>

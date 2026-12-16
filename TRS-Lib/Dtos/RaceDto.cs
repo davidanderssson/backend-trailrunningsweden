@@ -5,6 +5,6 @@ public class RaceDto
     /// <example>1</example>
     public int Id { get; set; }
 
-    /// <example>Höga Kusten Trail</example>
-    public required string Name { get; set; }
+    /// <summary>Per language.</summary>
+    public required LocalizedTextDto Name { get; set; }
 }

@@ -1,13 +1,13 @@
 using System.ComponentModel.DataAnnotations;
+using TRS_Lib.Validation;
 
 namespace TRS_Lib.Dtos;
 
 public class BrandInputDto
 {
-    /// <summary>The brand's name. Must be unique.</summary>
-    /// <example>Hoka</example>
-    [Required, MaxLength(100)]
-    public required string Name { get; set; }
+    /// <summary>The brand's name. Must be unique, per language, at most 100 characters. Swedish is required.</summary>
+    [Required, LocalizedMaxLength(100)]
+    public required LocalizedTextDto Name { get; set; }
 
     /// <summary>Optional URL of the brand's website.</summary>
     /// <example>https://www.hoka.com</example>

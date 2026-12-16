@@ -13,23 +13,23 @@ public class RaceCategoryRepository(TrsDbContext db) : IRaceCategoryRepository
 
     public async Task<List<RaceCategoryDto>> ListAsync(CancellationToken cancellationToken = default)
     {
-        var categories = await db.RaceCategories.Select(c => new RaceCategoryDto { Id = c.Id, Name = c.Name }).ToListAsync(cancellationToken);
-        return categories.OrderBy(c => c.Name, SwedishOrder).ToList();
+        var categories = await db.RaceCategories.Select(c => new RaceCategoryDto { Id = c.Id, Name = LocalizedTextDto.From(c.Name)! }).ToListAsync(cancellationToken);
+        return categories.OrderBy(c => c.Name.Sv, SwedishOrder).ToList();
     }
 
     public Task<RaceCategoryDto?> FindAsync(int id, CancellationToken cancellationToken = default)
     {
         return db.RaceCategories.Where(c => c.Id == id)
-            .Select(c => new RaceCategoryDto { Id = c.Id, Name = c.Name })
+            .Select(c => new RaceCategoryDto { Id = c.Id, Name = LocalizedTextDto.From(c.Name)! })
             .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<RaceCategoryDto> CreateAsync(RaceCategoryInputDto input, CancellationToken cancellationToken = default)
     {
-        var category = new RaceCategory { Name = input.Name };
+        var category = new RaceCategory { Name = input.Name.ToModel() };
         db.RaceCategories.Add(category);
         await db.SaveChangesAsync(cancellationToken);
-        return new RaceCategoryDto { Id = category.Id, Name = category.Name };
+        return new RaceCategoryDto { Id = category.Id, Name = LocalizedTextDto.From(category.Name)! };
     }
 
     public async Task<RaceCategoryDto?> UpdateAsync(int id, RaceCategoryInputDto input, CancellationToken cancellationToken = default)
@@ -40,9 +40,9 @@ public class RaceCategoryRepository(TrsDbContext db) : IRaceCategoryRepository
             return null;
         }
 
-        category.Name = input.Name;
+        category.Name = input.Name.ToModel();
         await db.SaveChangesAsync(cancellationToken);
-        return new RaceCategoryDto { Id = category.Id, Name = category.Name };
+        return new RaceCategoryDto { Id = category.Id, Name = LocalizedTextDto.From(category.Name)! };
     }
 
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)

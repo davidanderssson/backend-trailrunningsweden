@@ -12,8 +12,8 @@ public class RaceDistanceShoeDto
     /// <example>hoka-speedgoat-6</example>
     public required string Slug { get; set; }
 
-    /// <example>Hoka</example>
-    public required string BrandName { get; set; }
+    /// <summary>Per language.</summary>
+    public required LocalizedTextDto BrandName { get; set; }
 
     /// <example>https://example.com/images/speedgoat-6.jpg</example>
     public string? ImageUrl { get; set; }

@@ -26,7 +26,7 @@ public class EquipmentRepository(TrsDbContext db) : IEquipmentRepository
 
         var list = await ToDto(equipment).ToListAsync(cancellationToken);
         await AddShoeSurfacesAsync(list, cancellationToken);
-        return list.OrderBy(e => e.BrandName, SwedishOrder).ThenBy(e => e.Name.Sv, SwedishOrder).ToList();
+        return list.OrderBy(e => e.BrandName.Sv, SwedishOrder).ThenBy(e => e.Name.Sv, SwedishOrder).ToList();
     }
 
     public async Task<EquipmentDto?> FindAsync(int id, CancellationToken cancellationToken = default)
@@ -103,7 +103,7 @@ public class EquipmentRepository(TrsDbContext db) : IEquipmentRepository
                     ShoeId = s.Id,
                     Name = LocalizedTextDto.From(s.Name)!,
                     Slug = s.Slug,
-                    BrandName = s.BrandName,
+                    BrandName = LocalizedTextDto.From(s.BrandName)!,
                     Price = s.Price,
                     ImageUrl = s.ImageUrl,
                     SurfaceFit = result.Fit,
@@ -113,7 +113,7 @@ public class EquipmentRepository(TrsDbContext db) : IEquipmentRepository
             .Where(s => minFit is null || s.SurfaceFit >= minFit)
             .OrderByDescending(s => s.SurfaceFit)
             .ThenByDescending(s => s.RatedShare)
-            .ThenBy(s => s.BrandName, SwedishOrder)
+            .ThenBy(s => s.BrandName.Sv, SwedishOrder)
             .ThenBy(s => s.Name.Sv, SwedishOrder)
             .ToList();
     }
@@ -172,7 +172,7 @@ public class EquipmentRepository(TrsDbContext db) : IEquipmentRepository
         var shoeIds = shoes.Select(s => s.Id).ToList();
         var links = (await db.ShoeSurfaces
             .Where(l => shoeIds.Contains(l.ShoeId))
-            .Select(l => new { l.ShoeId, Surface = new ShoeSurfaceDto { SurfaceId = l.SurfaceId, SurfaceName = l.Surface!.Name, Suitability = l.Suitability } })
+            .Select(l => new { l.ShoeId, Surface = new ShoeSurfaceDto { SurfaceId = l.SurfaceId, SurfaceName = LocalizedTextDto.From(l.Surface!.Name)!, Suitability = l.Suitability } })
             .ToListAsync(cancellationToken))
             .ToLookup(l => l.ShoeId, l => l.Surface);
 
@@ -180,7 +180,7 @@ public class EquipmentRepository(TrsDbContext db) : IEquipmentRepository
         {
             shoe.Surfaces = links[shoe.Id]
                 .OrderByDescending(s => s.Suitability)
-                .ThenBy(s => s.SurfaceName, SwedishOrder)
+                .ThenBy(s => s.SurfaceName.Sv, SwedishOrder)
                 .ToList();
         }
     }
@@ -197,7 +197,7 @@ public class EquipmentRepository(TrsDbContext db) : IEquipmentRepository
             Price = e.Price,
             ImageUrl = e.ImageUrl,
             BrandId = e.BrandId,
-            BrandName = e.Brand!.Name,
+            BrandName = LocalizedTextDto.From(e.Brand!.Name)!,
             ShortDescriptionMarkdown = LocalizedTextDto.From(e.ShortDescriptionMarkdown),
             DescriptionMarkdown = LocalizedTextDto.From(e.DescriptionMarkdown),
             Drop = e is Shoe ? ((Shoe)e).Drop : null,

@@ -13,23 +13,23 @@ public class BrandRepository(TrsDbContext db) : IBrandRepository
 
     public async Task<List<BrandDto>> ListAsync(CancellationToken cancellationToken = default)
     {
-        var brands = await db.Brands.Select(b => new BrandDto { Id = b.Id, Name = b.Name, Url = b.Url, LogoUrl = b.LogoUrl }).ToListAsync(cancellationToken);
-        return brands.OrderBy(b => b.Name, SwedishOrder).ToList();
+        var brands = await db.Brands.Select(b => new BrandDto { Id = b.Id, Name = LocalizedTextDto.From(b.Name)!, Url = b.Url, LogoUrl = b.LogoUrl }).ToListAsync(cancellationToken);
+        return brands.OrderBy(b => b.Name.Sv, SwedishOrder).ToList();
     }
 
     public Task<BrandDto?> FindAsync(int id, CancellationToken cancellationToken = default)
     {
         return db.Brands.Where(b => b.Id == id)
-            .Select(b => new BrandDto { Id = b.Id, Name = b.Name, Url = b.Url, LogoUrl = b.LogoUrl })
+            .Select(b => new BrandDto { Id = b.Id, Name = LocalizedTextDto.From(b.Name)!, Url = b.Url, LogoUrl = b.LogoUrl })
             .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<BrandDto> CreateAsync(BrandInputDto input, CancellationToken cancellationToken = default)
     {
-        var brand = new Brand { Name = input.Name, Url = input.Url, LogoUrl = input.LogoUrl };
+        var brand = new Brand { Name = input.Name.ToModel(), Url = input.Url, LogoUrl = input.LogoUrl };
         db.Brands.Add(brand);
         await db.SaveChangesAsync(cancellationToken);
-        return new BrandDto { Id = brand.Id, Name = brand.Name, Url = brand.Url, LogoUrl = brand.LogoUrl };
+        return new BrandDto { Id = brand.Id, Name = LocalizedTextDto.From(brand.Name)!, Url = brand.Url, LogoUrl = brand.LogoUrl };
     }
 
     public async Task<BrandDto?> UpdateAsync(int id, BrandInputDto input, CancellationToken cancellationToken = default)
@@ -40,11 +40,11 @@ public class BrandRepository(TrsDbContext db) : IBrandRepository
             return null;
         }
 
-        brand.Name = input.Name;
+        brand.Name = input.Name.ToModel();
         brand.Url = input.Url;
         brand.LogoUrl = input.LogoUrl;
         await db.SaveChangesAsync(cancellationToken);
-        return new BrandDto { Id = brand.Id, Name = brand.Name, Url = brand.Url, LogoUrl = brand.LogoUrl };
+        return new BrandDto { Id = brand.Id, Name = LocalizedTextDto.From(brand.Name)!, Url = brand.Url, LogoUrl = brand.LogoUrl };
     }
 
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)

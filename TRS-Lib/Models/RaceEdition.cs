@@ -9,5 +9,5 @@ public class RaceEdition : Event
     public List<RaceDistance> Distances { get; set; } = [];
     public string? InformationUrl { get; set; }
     public string? RegistrationUrl { get; set; }
-    public string? DescriptionMarkdown { get; set; }
+    public LocalizedText? DescriptionMarkdown { get; set; }
 }

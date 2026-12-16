@@ -29,6 +29,8 @@ public interface IEventRepository
 
     Task<EventLocation> ResolveLocationAsync(int? countryId, int? provinceId, int? municipalityId, CancellationToken cancellationToken = default);
 
+    Task<bool> SlugInUseAsync(LocalizedTextDto slug, int? exceptId, CancellationToken cancellationToken = default);
+
     Task<EventDto> CreateRaceEditionAsync(RaceEditionInputDto input, EventLocation location, CancellationToken cancellationToken = default);
     // Returns false if there is no race edition with that id
     Task<bool> UpdateRaceEditionAsync(int id, RaceEditionInputDto input, EventLocation location, CancellationToken cancellationToken = default);

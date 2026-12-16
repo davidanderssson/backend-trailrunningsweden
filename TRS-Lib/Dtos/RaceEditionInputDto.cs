@@ -31,7 +31,6 @@ public class RaceEditionInputDto : EventInputDto
     [Url, MaxLength(2048)]
     public string? RegistrationUrl { get; set; }
 
-    /// <summary>A description of the edition in Markdown. No length limit.</summary>
-    /// <example>## Banan\nLöps längs **Höga Kusten-leden**.</example>
-    public string? DescriptionMarkdown { get; set; }
+    /// <summary>A description of the edition in Markdown, per language. No length limit. When set, Swedish is required.</summary>
+    public LocalizedTextDto? DescriptionMarkdown { get; set; }
 }

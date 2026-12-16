@@ -8,6 +8,6 @@ public class ProvinceDto
     /// <example>1</example>
     public int CountryId { get; set; }
 
-    /// <example>Uppland</example>
-    public required string Name { get; set; }
+    /// <summary>Per language.</summary>
+    public required LocalizedTextDto Name { get; set; }
 }

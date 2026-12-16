@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using TRS_Lib.Models;
+using TRS_Lib.Validation;
 
 namespace TRS_Lib.Dtos;
 
@@ -11,15 +12,15 @@ public abstract class EventInputDto : IValidatableObject
     [Range(1, int.MaxValue)]
     public int OrganizationId { get; set; }
 
-    /// <example>Höga Kusten Trail</example>
-    [Required, MaxLength(200)]
-    public required string Name { get; set; }
+    /// <summary>The name per language, at most 200 characters. Swedish is required.</summary>
+    [Required, LocalizedMaxLength(200)]
+    public required LocalizedTextDto Name { get; set; }
 
-    /// <summary>Used in URLs. Lowercase letters a-z, digits and single hyphens. Must be unique across all events.</summary>
-    /// <example>hoga-kusten-trail-2027</example>
-    [Required, MaxLength(200)]
-    [RegularExpression("^[a-z0-9]+(-[a-z0-9]+)*$", ErrorMessage = "The slug may only contain lowercase letters a-z, digits and single hyphens.")]
-    public required string Slug { get; set; }
+    /// <summary>Used in URLs, per language. Lowercase letters a-z, digits and single hyphens, at most 200 characters.
+    /// Swedish is required. No two events may share a slug, in any language.</summary>
+    [Required, LocalizedMaxLength(200)]
+    [LocalizedRegularExpression("^[a-z0-9]+(-[a-z0-9]+)*$", ErrorMessage = "The slug may only contain lowercase letters a-z, digits and single hyphens.")]
+    public required LocalizedTextDto Slug { get; set; }
 
     /// <summary>"Draft" or "Published".</summary>
     /// <example>Published</example>
@@ -46,10 +47,9 @@ public abstract class EventInputDto : IValidatableObject
     /// <example>230</example>
     public int? MunicipalityId { get; set; }
 
-    /// <summary>Optional free text describing where the event takes place.</summary>
-    /// <example>Start vid Bollstabruks kyrka</example>
-    [MaxLength(200)]
-    public string? Location { get; set; }
+    /// <summary>Optional free text describing where the event takes place, per language, at most 200 characters. When set, Swedish is required.</summary>
+    [LocalizedMaxLength(200)]
+    public LocalizedTextDto? Location { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

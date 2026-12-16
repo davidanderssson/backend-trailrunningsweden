@@ -143,7 +143,7 @@ Content-Type: application/json
 
 {
   "provinceId": 15,
-  "name": "Ny kommun"
+  "name": { "sv": "Ny kommun" }
 }
 
 ###
@@ -169,7 +169,7 @@ Authorization: Bearer {{AccessToken}}
 Content-Type: application/json
 
 {
-  "name": "Höga Kusten Trail"
+  "name": { "sv": "Höga Kusten Trail" }
 }
 
 ###
@@ -187,8 +187,8 @@ Content-Type: application/json
 {
   "raceId": 1,
   "organizationId": 1,
-  "name": "Höga Kusten Trail",
-  "slug": "hoga-kusten-trail-2027",
+  "name": { "sv": "Höga Kusten Trail", "en": "High Coast Trail" },
+  "slug": { "sv": "hoga-kusten-trail-2027", "en": "high-coast-trail-2027" },
   "status": "Draft",
   "startAt": "2027-06-12T08:00:00+02:00",
   "endAt": "2027-06-13T18:00:00+02:00",
@@ -196,7 +196,7 @@ Content-Type: application/json
   "categoryIds": [1, 2],
   "distances": [
     {
-      "name": "Ultra 66K",
+      "name": { "sv": "Ultra 66K" },
       "distanceMeters": 66000,
       "elevationGainMeters": 2600,
       "difficulty": 7,
@@ -210,14 +210,14 @@ Content-Type: application/json
       ]
     },
     {
-      "name": "Halvmara",
+      "name": { "sv": "Halvmara" },
       "distanceMeters": 21100,
       "elevationGainMeters": 700
     }
   ],
   "informationUrl": "https://example.com/race",
   "registrationUrl": "https://example.com/race/registration",
-  "descriptionMarkdown": "## Banan\nLöps längs **Höga Kusten-leden**."
+  "descriptionMarkdown": { "sv": "## Banan\nLöps längs **Höga Kusten-leden**." }
 }
 
 ###
@@ -245,13 +245,13 @@ Content-Type: application/json
 
 {
   "organizationId": 1,
-  "name": "Löparresa till Abisko",
-  "slug": "loparresa-abisko-2027",
+  "name": { "sv": "Löparresa till Abisko" },
+  "slug": { "sv": "loparresa-abisko-2027" },
   "status": "Draft",
   "startAt": "2027-08-20T10:00:00+02:00",
   "endAt": "2027-08-23T14:00:00+02:00",
   "municipalityId": 290,
-  "location": "Abisko turiststation",
+  "location": { "sv": "Abisko turiststation" },
   "price": 4995.00
 }
 
@@ -328,7 +328,7 @@ Authorization: Bearer {{AccessToken}}
 Content-Type: application/json
 
 {
-  "name": "Hoka",
+  "name": { "sv": "Hoka" },
   "url": "https://www.hoka.com",
   "logoUrl": "https://example.com/logos/hoka.svg"
 }
