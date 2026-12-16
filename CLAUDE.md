@@ -29,6 +29,8 @@
 - A `Race` (e.g. Höga Kusten Trail) has many `RaceEdition`s (the event held a given year). Every race edition must belong to a race; its distances and categories belong to the edition.
 - Updating a race edition updates the distances whose `id` it sends, adds those without one and deletes the rest. Distances keep their ids so their suitable shoes (`RaceDistanceShoes`, with a 0-1 `SurfaceFit`) stay linked. `Position` keeps the order they were sent in.
 
+- Texts that are translated are `LocalizedText` (`TRS-Lib/Models/LocalizedText.cs`): `Sv` is required and the fallback, `En`, `Da`, `No` and `Fi` are optional. Stored as jsonb (`ComplexProperty(...).ToJson()`), sent and returned as `LocalizedTextDto` (`{"sv": "...", "en": ...}`) with all languages; the frontend picks one. Limit lengths with `[LocalizedMaxLength]`. Sort by `.Sv`. When converting an existing text column, write the migration SQL by hand (`USING jsonb_build_object('Sv', "Column")`); the generated cast fails.
+
 - Small value objects that belong to one row (a race distance's surfaces and map) are EF complex types stored as jsonb (`ComplexCollection(...).ToJson()` / `ComplexProperty(...).ToJson()`). Ids inside jsonb have no foreign key, so the API checks them itself: surface ids must exist when a race is saved, and a surface in use can't be deleted.
 
 - Postgres on Railway: only ever touch the `trs-db` service in project `trailrunningsweden.se`. Never any other database.

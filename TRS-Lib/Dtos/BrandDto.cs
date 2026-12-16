@@ -8,6 +8,10 @@ public class BrandDto
     /// <example>Hoka</example>
     public required string Name { get; set; }
 
+    /// <summary>The brand's website.</summary>
+    /// <example>https://www.hoka.com</example>
+    public string? Url { get; set; }
+
     /// <example>https://example.com/logos/hoka.svg</example>
     public string? LogoUrl { get; set; }
 }

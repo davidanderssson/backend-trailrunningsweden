@@ -5,7 +5,7 @@ namespace TRS_Lib.Models;
 public abstract class Equipment
 {
     public int Id { get; set; }
-    public required string Name { get; set; }
+    public required LocalizedText Name { get; set; }
     // Unique across all equipment and types, for use in URLs. Set by the client, not generated.
     public required string Slug { get; set; }
     // In SEK
@@ -13,6 +13,6 @@ public abstract class Equipment
     public string? ImageUrl { get; set; }
     public int BrandId { get; set; }
     public Brand? Brand { get; set; }
-    public string? ShortDescriptionMarkdown { get; set; }
-    public string? DescriptionMarkdown { get; set; }
+    public LocalizedText? ShortDescriptionMarkdown { get; set; }
+    public LocalizedText? DescriptionMarkdown { get; set; }
 }

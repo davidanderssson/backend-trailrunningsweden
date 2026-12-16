@@ -6,8 +6,8 @@ public class RaceDistanceShoeDto
     /// <example>1</example>
     public int ShoeId { get; set; }
 
-    /// <example>Speedgoat 6</example>
-    public required string Name { get; set; }
+    /// <summary>The shoe's name in each language.</summary>
+    public required LocalizedTextDto Name { get; set; }
 
     /// <example>hoka-speedgoat-6</example>
     public required string Slug { get; set; }

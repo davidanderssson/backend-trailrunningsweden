@@ -290,7 +290,7 @@ public class EventRepository(TrsDbContext db) : IEventRepository
                 Shoe = new RaceDistanceShoeDto
                 {
                     ShoeId = l.ShoeId,
-                    Name = l.Shoe!.Name,
+                    Name = LocalizedTextDto.From(l.Shoe!.Name)!,
                     Slug = l.Shoe.Slug,
                     BrandName = l.Shoe.Brand!.Name,
                     ImageUrl = l.Shoe.ImageUrl,
@@ -328,7 +328,7 @@ public class EventRepository(TrsDbContext db) : IEventRepository
                 Shoes = shoes[d.Id]
                     .OrderByDescending(s => s.SurfaceFit)
                     .ThenBy(s => s.BrandName, SwedishOrder)
-                    .ThenBy(s => s.Name, SwedishOrder)
+                    .ThenBy(s => s.Name.Sv, SwedishOrder)
                     .ToList()
             }).ToList();
         }

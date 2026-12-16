@@ -11,8 +11,8 @@ public class EquipmentDto
     /// <example>Shoe</example>
     public EquipmentType EquipmentType { get; set; }
 
-    /// <example>Speedgoat 6</example>
-    public required string Name { get; set; }
+    /// <summary>The name in each language.</summary>
+    public required LocalizedTextDto Name { get; set; }
 
     /// <example>hoka-speedgoat-6</example>
     public required string Slug { get; set; }
@@ -30,13 +30,11 @@ public class EquipmentDto
     /// <example>Hoka</example>
     public required string BrandName { get; set; }
 
-    /// <summary>A short description in Markdown, e.g. for lists.</summary>
-    /// <example>Dämpad terrängsko med **Vibram**-sula.</example>
-    public string? ShortDescriptionMarkdown { get; set; }
+    /// <summary>A short description in Markdown per language, e.g. for lists.</summary>
+    public LocalizedTextDto? ShortDescriptionMarkdown { get; set; }
 
-    /// <summary>The full description in Markdown.</summary>
-    /// <example>## Passform\nRymlig tåbox.</example>
-    public string? DescriptionMarkdown { get; set; }
+    /// <summary>The full description in Markdown per language.</summary>
+    public LocalizedTextDto? DescriptionMarkdown { get; set; }
 
     /// <summary>Shoes only. Heel-to-toe drop in millimetres.</summary>
     /// <example>5</example>

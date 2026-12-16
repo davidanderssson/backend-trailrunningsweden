@@ -202,6 +202,7 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
             brand.HasKey(b => b.Id);
             brand.Property(b => b.Name).HasMaxLength(100);
             brand.HasIndex(b => b.Name).IsUnique();
+            brand.Property(b => b.Url).HasMaxLength(2048);
             brand.Property(b => b.LogoUrl).HasMaxLength(2048);
         });
 
@@ -221,13 +222,15 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
             equipment.HasDiscriminator<EquipmentType>("EquipmentType")
                 .HasValue<Shoe>(EquipmentType.Shoe);
             equipment.Property("EquipmentType").HasConversion<string>().HasMaxLength(50);
-            equipment.Property(e => e.Name).HasMaxLength(200);
+            // Texts per language are stored as jsonb ({"Sv": "...", "En": ...})
+            equipment.ComplexProperty(e => e.Name, name => name.ToJson());
+            equipment.ComplexProperty(e => e.ShortDescriptionMarkdown, text => text.ToJson());
+            equipment.ComplexProperty(e => e.DescriptionMarkdown, text => text.ToJson());
             equipment.Property(e => e.Slug).HasMaxLength(200);
             equipment.HasIndex(e => e.Slug).IsUnique();
             // Up to 99 999.99
             equipment.Property(e => e.Price).HasPrecision(7, 2);
             equipment.Property(e => e.ImageUrl).HasMaxLength(2048);
-            // DescriptionMarkdown and ShortDescriptionMarkdown have no max length (text)
             // A brand with equipment can't be deleted until its equipment is removed
             equipment.HasOne(e => e.Brand)
                 .WithMany()

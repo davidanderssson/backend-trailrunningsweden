@@ -329,6 +329,7 @@ Content-Type: application/json
 
 {
   "name": "Hoka",
+  "url": "https://www.hoka.com",
   "logoUrl": "https://example.com/logos/hoka.svg"
 }
 
@@ -361,13 +362,13 @@ Authorization: Bearer {{AccessToken}}
 Content-Type: application/json
 
 {
-  "name": "Speedgoat 6",
+  "name": { "sv": "Speedgoat 6" },
   "slug": "hoka-speedgoat-6",
   "price": 1999.00,
   "imageUrl": "https://example.com/images/speedgoat-6.jpg",
   "brandId": 1,
-  "shortDescriptionMarkdown": "Dämpad terrängsko med **Vibram**-sula.",
-  "descriptionMarkdown": "## Passform\nRymlig tåbox.",
+  "shortDescriptionMarkdown": { "sv": "Dämpad terrängsko med **Vibram**-sula.", "en": "Cushioned trail shoe with a **Vibram** sole." },
+  "descriptionMarkdown": { "sv": "## Passform\nRymlig tåbox." },
   "drop": 5,
   "generalWidth": 0.5,
   "cushioning": 0.8,

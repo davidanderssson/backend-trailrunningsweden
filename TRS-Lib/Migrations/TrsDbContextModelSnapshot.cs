@@ -40,6 +40,10 @@ namespace TRS_Lib.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("Url")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Name")
@@ -1267,9 +1271,6 @@ namespace TRS_Lib.Migrations
                     b.Property<int>("BrandId")
                         .HasColumnType("integer");
 
-                    b.Property<string>("DescriptionMarkdown")
-                        .HasColumnType("text");
-
                     b.Property<string>("EquipmentType")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -1279,22 +1280,70 @@ namespace TRS_Lib.Migrations
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)");
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
                     b.Property<decimal?>("Price")
                         .HasPrecision(7, 2)
                         .HasColumnType("numeric(7,2)");
-
-                    b.Property<string>("ShortDescriptionMarkdown")
-                        .HasColumnType("text");
 
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "DescriptionMarkdown", "TRS_Lib.Models.Equipment.DescriptionMarkdown#LocalizedText", b1 =>
+                        {
+                            b1.Property<string>("Da");
+
+                            b1.Property<string>("En");
+
+                            b1.Property<string>("Fi");
+
+                            b1.Property<string>("No");
+
+                            b1.Property<string>("Sv")
+                                .IsRequired();
+
+                            b1
+                                .ToJson("DescriptionMarkdown")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "TRS_Lib.Models.Equipment.Name#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Da");
+
+                            b1.Property<string>("En");
+
+                            b1.Property<string>("Fi");
+
+                            b1.Property<string>("No");
+
+                            b1.Property<string>("Sv")
+                                .IsRequired();
+
+                            b1
+                                .ToJson("Name")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "ShortDescriptionMarkdown", "TRS_Lib.Models.Equipment.ShortDescriptionMarkdown#LocalizedText", b1 =>
+                        {
+                            b1.Property<string>("Da");
+
+                            b1.Property<string>("En");
+
+                            b1.Property<string>("Fi");
+
+                            b1.Property<string>("No");
+
+                            b1.Property<string>("Sv")
+                                .IsRequired();
+
+                            b1
+                                .ToJson("ShortDescriptionMarkdown")
+                                .HasColumnType("jsonb");
+                        });
 
                     b.HasKey("Id");
 

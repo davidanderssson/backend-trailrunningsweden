@@ -1,13 +1,14 @@
 using System.ComponentModel.DataAnnotations;
+using TRS_Lib.Validation;
 
 namespace TRS_Lib.Dtos;
 
 // Fields shared by all equipment types' create and update requests
 public abstract class EquipmentInputDto
 {
-    /// <example>Speedgoat 6</example>
-    [Required, MaxLength(200)]
-    public required string Name { get; set; }
+    /// <summary>The name in each language, at most 200 characters. Swedish is required.</summary>
+    [Required, LocalizedMaxLength(200)]
+    public required LocalizedTextDto Name { get; set; }
 
     /// <summary>Used in URLs. Lowercase letters a-z, digits and single hyphens. Must be unique across all equipment.</summary>
     /// <example>hoka-speedgoat-6</example>
@@ -30,11 +31,9 @@ public abstract class EquipmentInputDto
     [Required, Range(1, int.MaxValue)]
     public int? BrandId { get; set; }
 
-    /// <summary>A short description in Markdown, e.g. for lists. No length limit.</summary>
-    /// <example>Dämpad terrängsko med **Vibram**-sula.</example>
-    public string? ShortDescriptionMarkdown { get; set; }
+    /// <summary>A short description in Markdown per language, e.g. for lists. No length limit. When set, Swedish is required.</summary>
+    public LocalizedTextDto? ShortDescriptionMarkdown { get; set; }
 
-    /// <summary>The full description in Markdown. No length limit.</summary>
-    /// <example>## Passform\nRymlig tåbox.</example>
-    public string? DescriptionMarkdown { get; set; }
+    /// <summary>The full description in Markdown per language. No length limit. When set, Swedish is required.</summary>
+    public LocalizedTextDto? DescriptionMarkdown { get; set; }
 }

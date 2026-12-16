@@ -26,7 +26,7 @@ public class EquipmentRepository(TrsDbContext db) : IEquipmentRepository
 
         var list = await ToDto(equipment).ToListAsync(cancellationToken);
         await AddShoeSurfacesAsync(list, cancellationToken);
-        return list.OrderBy(e => e.BrandName, SwedishOrder).ThenBy(e => e.Name, SwedishOrder).ToList();
+        return list.OrderBy(e => e.BrandName, SwedishOrder).ThenBy(e => e.Name.Sv, SwedishOrder).ToList();
     }
 
     public async Task<EquipmentDto?> FindAsync(int id, CancellationToken cancellationToken = default)
@@ -45,7 +45,7 @@ public class EquipmentRepository(TrsDbContext db) : IEquipmentRepository
 
     public async Task<EquipmentDto> CreateShoeAsync(ShoeInputDto input, CancellationToken cancellationToken = default)
     {
-        var shoe = new Shoe { Name = input.Name, Slug = input.Slug };
+        var shoe = new Shoe { Name = input.Name.ToModel(), Slug = input.Slug };
         ApplyShared(shoe, input);
         ApplyShoe(shoe, input);
         db.Shoes.Add(shoe);
@@ -101,7 +101,7 @@ public class EquipmentRepository(TrsDbContext db) : IEquipmentRepository
                 return new ShoeSurfaceFitDto
                 {
                     ShoeId = s.Id,
-                    Name = s.Name,
+                    Name = LocalizedTextDto.From(s.Name)!,
                     Slug = s.Slug,
                     BrandName = s.BrandName,
                     Price = s.Price,
@@ -114,7 +114,7 @@ public class EquipmentRepository(TrsDbContext db) : IEquipmentRepository
             .OrderByDescending(s => s.SurfaceFit)
             .ThenByDescending(s => s.RatedShare)
             .ThenBy(s => s.BrandName, SwedishOrder)
-            .ThenBy(s => s.Name, SwedishOrder)
+            .ThenBy(s => s.Name.Sv, SwedishOrder)
             .ToList();
     }
 
@@ -125,13 +125,13 @@ public class EquipmentRepository(TrsDbContext db) : IEquipmentRepository
 
     private static void ApplyShared(Equipment target, EquipmentInputDto input)
     {
-        target.Name = input.Name;
+        target.Name = input.Name.ToModel();
         target.Slug = input.Slug;
         target.Price = input.Price;
         target.ImageUrl = input.ImageUrl;
         target.BrandId = input.BrandId!.Value;
-        target.ShortDescriptionMarkdown = input.ShortDescriptionMarkdown;
-        target.DescriptionMarkdown = input.DescriptionMarkdown;
+        target.ShortDescriptionMarkdown = input.ShortDescriptionMarkdown?.ToModel();
+        target.DescriptionMarkdown = input.DescriptionMarkdown?.ToModel();
     }
 
     private static void ApplyShoe(Shoe shoe, ShoeInputDto input)
@@ -191,14 +191,15 @@ public class EquipmentRepository(TrsDbContext db) : IEquipmentRepository
         {
             Id = e.Id,
             EquipmentType = EF.Property<EquipmentType>(e, "EquipmentType"),
-            Name = e.Name,
+            // Mapped after the query (EF allows that in the final Select)
+            Name = LocalizedTextDto.From(e.Name)!,
             Slug = e.Slug,
             Price = e.Price,
             ImageUrl = e.ImageUrl,
             BrandId = e.BrandId,
             BrandName = e.Brand!.Name,
-            ShortDescriptionMarkdown = e.ShortDescriptionMarkdown,
-            DescriptionMarkdown = e.DescriptionMarkdown,
+            ShortDescriptionMarkdown = LocalizedTextDto.From(e.ShortDescriptionMarkdown),
+            DescriptionMarkdown = LocalizedTextDto.From(e.DescriptionMarkdown),
             Drop = e is Shoe ? ((Shoe)e).Drop : null,
             GeneralWidth = e is Shoe ? ((Shoe)e).GeneralWidth : null,
             Cushioning = e is Shoe ? ((Shoe)e).Cushioning : null,
