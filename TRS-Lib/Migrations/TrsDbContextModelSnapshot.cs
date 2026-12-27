@@ -485,6 +485,51 @@ namespace TRS_Lib.Migrations
                     b.ToTable("OrganizationMembers");
                 });
 
+            modelBuilder.Entity("TRS_Lib.Models.Participant", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("Birthdate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Gender")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("NormalizedFirstName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NormalizedLastName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedLastName", "NormalizedFirstName", "Birthdate")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Participants_NormalizedNames_Birthdate");
+
+                    b.ToTable("Participants");
+                });
+
             modelBuilder.Entity("TRS_Lib.Models.Province", b =>
                 {
                     b.Property<int>("Id")
@@ -695,6 +740,94 @@ namespace TRS_Lib.Migrations
                     b.ToTable("RaceDistanceShoes", null, t =>
                         {
                             t.HasCheckConstraint("CK_RaceDistanceShoes_SurfaceFit_0_1", "\"SurfaceFit\" BETWEEN 0 AND 1");
+                        });
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.RaceResult", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BibNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateOnly>("Birthdate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Club")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Gender")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("GenderRanking")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Nationality")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("NormalizedFirstName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NormalizedLastName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("OverallRanking")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ParticipantId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RaceDistanceId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RaceEditionId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Team")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParticipantId");
+
+                    b.HasIndex("RaceEditionId");
+
+                    b.HasIndex("RaceDistanceId", "OverallRanking");
+
+                    b.ToTable("RaceResults", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RaceResults_GenderRanking_Positive", "\"GenderRanking\" > 0");
+
+                            t.HasCheckConstraint("CK_RaceResults_OverallRanking_Positive", "\"OverallRanking\" > 0");
                         });
                 });
 
@@ -1157,6 +1290,33 @@ namespace TRS_Lib.Migrations
                     b.Navigation("Shoe");
                 });
 
+            modelBuilder.Entity("TRS_Lib.Models.RaceResult", b =>
+                {
+                    b.HasOne("TRS_Lib.Models.Participant", "Participant")
+                        .WithMany("Results")
+                        .HasForeignKey("ParticipantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TRS_Lib.Models.RaceDistance", "RaceDistance")
+                        .WithMany()
+                        .HasForeignKey("RaceDistanceId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("TRS_Lib.Models.RaceEdition", "RaceEdition")
+                        .WithMany()
+                        .HasForeignKey("RaceEditionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Participant");
+
+                    b.Navigation("RaceDistance");
+
+                    b.Navigation("RaceEdition");
+                });
+
             modelBuilder.Entity("TRS_Lib.Models.RefreshToken", b =>
                 {
                     b.HasOne("TRS_Lib.Models.User", "User")
@@ -1219,6 +1379,11 @@ namespace TRS_Lib.Migrations
             modelBuilder.Entity("TRS_Lib.Models.Municipality", b =>
                 {
                     b.Navigation("ProvinceLinks");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.Participant", b =>
+                {
+                    b.Navigation("Results");
                 });
 
             modelBuilder.Entity("TRS_Lib.Models.Race", b =>

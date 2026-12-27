@@ -29,6 +29,8 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
     public DbSet<Shoe> Shoes => Set<Shoe>();
     public DbSet<ShoeSurface> ShoeSurfaces => Set<ShoeSurface>();
     public DbSet<RaceDistanceShoe> RaceDistanceShoes => Set<RaceDistanceShoe>();
+    public DbSet<RaceResult> RaceResults => Set<RaceResult>();
+    public DbSet<Participant> Participants => Set<Participant>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -303,6 +305,59 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
             distance.HasIndex(d => d.RaceEditionId);
             distance.ComplexCollection(d => d.Surfaces, surfaces => surfaces.ToJson());
             distance.ComplexProperty(d => d.Map, map => map.ToJson());
+        });
+
+        // Removed together with the edition. A distance with results can't be removed: NoAction is checked at the end of
+        // the statement, so deleting the whole edition (which also removes its distances) still works.
+        modelBuilder.Entity<RaceResult>(result =>
+        {
+            result.ToTable("RaceResults", table =>
+            {
+                table.HasCheckConstraint("CK_RaceResults_OverallRanking_Positive", "\"OverallRanking\" > 0");
+                table.HasCheckConstraint("CK_RaceResults_GenderRanking_Positive", "\"GenderRanking\" > 0");
+            });
+            result.HasKey(r => r.Id);
+            result.HasOne(r => r.RaceEdition)
+                .WithMany()
+                .HasForeignKey(r => r.RaceEditionId)
+                .OnDelete(DeleteBehavior.Cascade);
+            result.HasOne(r => r.RaceDistance)
+                .WithMany()
+                .HasForeignKey(r => r.RaceDistanceId)
+                .OnDelete(DeleteBehavior.NoAction);
+            // A participant with results can't be deleted
+            result.HasOne(r => r.Participant)
+                .WithMany(p => p.Results)
+                .HasForeignKey(r => r.ParticipantId)
+                .OnDelete(DeleteBehavior.Restrict);
+            result.HasIndex(r => r.ParticipantId);
+            result.HasIndex(r => r.RaceEditionId);
+            result.HasIndex(r => new { r.RaceDistanceId, r.OverallRanking });
+            result.Property(r => r.FirstName).HasMaxLength(100);
+            result.Property(r => r.LastName).HasMaxLength(100);
+            result.Property(r => r.NormalizedFirstName).HasMaxLength(200);
+            result.Property(r => r.NormalizedLastName).HasMaxLength(200);
+            result.Property(r => r.Gender).HasConversion<string>().HasMaxLength(20);
+            result.Property(r => r.Nationality).HasMaxLength(3);
+            result.Property(r => r.BibNumber).HasMaxLength(20);
+            result.Property(r => r.City).HasMaxLength(100);
+            result.Property(r => r.Team).HasMaxLength(200);
+            result.Property(r => r.Club).HasMaxLength(200);
+        });
+
+        // RaceResultRepository inserts participants with SQL (ON CONFLICT on this unique index), so keep it in step
+        modelBuilder.Entity<Participant>(participant =>
+        {
+            participant.HasKey(p => p.Id);
+            participant.Property(p => p.FirstName).HasMaxLength(100);
+            participant.Property(p => p.LastName).HasMaxLength(100);
+            participant.Property(p => p.Gender).HasConversion<string>().HasMaxLength(20);
+            // Normalizing can make a name longer ("æ" -> "ae")
+            participant.Property(p => p.NormalizedFirstName).HasMaxLength(200);
+            participant.Property(p => p.NormalizedLastName).HasMaxLength(200);
+            participant.HasIndex(p => new { p.NormalizedLastName, p.NormalizedFirstName, p.Birthdate })
+                .IsUnique()
+                .HasDatabaseName("IX_Participants_NormalizedNames_Birthdate");
         });
 
         modelBuilder.Entity<Surface>(surface =>

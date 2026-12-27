@@ -21,7 +21,8 @@ public class EventController(
     ISurfaceRepository surfaces,
     IRaceCategoryRepository raceCategories,
     IRaceRepository races,
-    IEquipmentRepository equipment) : ControllerBase
+    IEquipmentRepository equipment,
+    IRaceResultRepository results) : ControllerBase
 {
     // Year and month filters follow Swedish local time, so an event at 00:30 on 1 June counts as June
     private static readonly TimeZoneInfo SwedishTime = TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
@@ -140,11 +141,12 @@ public class EventController(
     /// The logged in user must be an approved member of the edition's organization, or an admin. Moving the edition to
     /// another organization also requires being an approved member of that one.
     /// A distance with the id of one of the edition's current distances updates it, keeping its id; one without an id
-    /// is added; current distances that aren't listed are deleted, together with their shoe links.
+    /// is added; current distances that aren't listed are deleted, together with their shoe links. A distance with results
+    /// can't be deleted.
     /// </remarks>
     /// <param name="id">The race edition's id.</param>
     /// <response code="200">The updated race edition.</response>
-    /// <response code="400">The request body is invalid; the organization, race, a race category, a surface or a shoe does not exist; a distance id isn't one of the edition's distances; or the location is invalid.</response>
+    /// <response code="400">The request body is invalid; the organization, race, a race category, a surface or a shoe does not exist; a distance id isn't one of the edition's distances; a distance with results would be deleted; or the location is invalid.</response>
     /// <response code="403">The logged in user may not edit the edition, or may not move it to that organization.</response>
     /// <response code="404">No race edition has that id.</response>
     /// <response code="409">Another event already uses one of the slugs, in some language.</response>
@@ -364,6 +366,13 @@ public class EventController(
         {
             return Problem(statusCode: StatusCodes.Status400BadRequest,
                 title: $"Distance {string.Join(", ", foreignDistances)} is not one of the race edition's distances.");
+        }
+        // Removing a distance would otherwise fail on its results' foreign key
+        var withResults = await results.FindDistancesWithResultsAsync(currentDistanceIds.Except(distanceIds), cancellationToken);
+        if (withResults.Count > 0)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest,
+                title: $"Distance {string.Join(", ", withResults)} has results and can't be removed. Upload an empty list of results for it first.");
         }
 
         var missingShoes = await equipment.FindMissingShoesAsync(dto.Distances.SelectMany(d => d.Shoes).Select(s => s.ShoeId!.Value), cancellationToken);

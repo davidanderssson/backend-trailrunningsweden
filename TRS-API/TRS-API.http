@@ -380,3 +380,32 @@ Content-Type: application/json
     { "surfaceId": 3, "suitability": 0.6 }
   ]
 }
+
+### A race edition's results on all distances (reading needs only the API key)
+GET {{TRS_API_HostAddress}}/event/race-editions/1/results
+X-API-KEY: {{ApiKey}}
+
+### The results on one distance
+GET {{TRS_API_HostAddress}}/event/race-editions/1/distances/5/results
+X-API-KEY: {{ApiKey}}
+
+### Upload a distance's results, replacing its current results (members of the organization or admins)
+PUT {{TRS_API_HostAddress}}/event/race-editions/1/distances/5/results
+X-API-KEY: {{ApiKey}}
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+[
+  {
+    "overallRanking": 1,
+    "genderRanking": 1,
+    "firstName": "Anna",
+    "lastName": "Svensson",
+    "gender": "Female",
+    "birthdate": "1988-04-12",
+    "nationality": "SWE",
+    "bibNumber": "1234",
+    "city": "Kramfors",
+    "club": "Kramfors IK"
+  }
+]
