@@ -124,6 +124,7 @@ public class RaceResultRepository(TrsDbContext db) : IRaceResultRepository
             .Where(p => previousParticipantIds.Contains(p.Id) && !p.Results.Any())
             .ExecuteDeleteAsync(cancellationToken);
 
+        await db.MarkChallengeStandingsStaleAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 

@@ -22,7 +22,8 @@ public class EventController(
     IRaceCategoryRepository raceCategories,
     IRaceRepository races,
     IEquipmentRepository equipment,
-    IRaceResultRepository results) : ControllerBase
+    IRaceResultRepository results,
+    IChallengeRepository challenges) : ControllerBase
 {
     // Year and month filters follow Swedish local time, so an event at 00:30 on 1 June counts as June
     private static readonly TimeZoneInfo SwedishTime = TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
@@ -141,12 +142,12 @@ public class EventController(
     /// The logged in user must be an approved member of the edition's organization, or an admin. Moving the edition to
     /// another organization also requires being an approved member of that one.
     /// A distance with the id of one of the edition's current distances updates it, keeping its id; one without an id
-    /// is added; current distances that aren't listed are deleted, together with their shoe links. A distance with results
-    /// can't be deleted.
+    /// is added; current distances that aren't listed are deleted, together with their shoe links. A distance with results,
+    /// or that is part of a challenge, can't be deleted.
     /// </remarks>
     /// <param name="id">The race edition's id.</param>
     /// <response code="200">The updated race edition.</response>
-    /// <response code="400">The request body is invalid; the organization, race, a race category, a surface or a shoe does not exist; a distance id isn't one of the edition's distances; a distance with results would be deleted; or the location is invalid.</response>
+    /// <response code="400">The request body is invalid; the organization, race, a race category, a surface or a shoe does not exist; a distance id isn't one of the edition's distances; a distance with results or in a challenge would be deleted; or the location is invalid.</response>
     /// <response code="403">The logged in user may not edit the edition, or may not move it to that organization.</response>
     /// <response code="404">No race edition has that id.</response>
     /// <response code="409">Another event already uses one of the slugs, in some language.</response>
@@ -220,11 +221,13 @@ public class EventController(
     /// <response code="204">The event was deleted.</response>
     /// <response code="403">The logged in user is not an owner of the organization, nor an admin.</response>
     /// <response code="404">The event does not exist.</response>
+    /// <response code="409">The race edition, or one of its distances, is part of a challenge.</response>
     [HttpDelete("{id:int}")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         if (User.GetUserId() is not { } userId)
@@ -244,6 +247,11 @@ public class EventController(
             {
                 return Forbid();
             }
+        }
+
+        if (await challenges.UsesRaceEditionAsync(id, cancellationToken))
+        {
+            return Problem(statusCode: StatusCodes.Status409Conflict, title: "The race edition, or one of its distances, is part of a challenge.");
         }
 
         return await events.DeleteAsync(id, cancellationToken) ? NoContent() : NotFound();
@@ -373,6 +381,12 @@ public class EventController(
         {
             return Problem(statusCode: StatusCodes.Status400BadRequest,
                 title: $"Distance {string.Join(", ", withResults)} has results and can't be removed. Upload an empty list of results for it first.");
+        }
+        var inChallenges = await challenges.FindDistancesInChallengesAsync(currentDistanceIds.Except(distanceIds), cancellationToken);
+        if (inChallenges.Count > 0)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest,
+                title: $"Distance {string.Join(", ", inChallenges)} is part of a challenge and can't be removed.");
         }
 
         var missingShoes = await equipment.FindMissingShoesAsync(dto.Distances.SelectMany(d => d.Shoes).Select(s => s.ShoeId!.Value), cancellationToken);

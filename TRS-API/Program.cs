@@ -6,6 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 using TRS_API.Authorization;
 using TRS_API.Middleware;
 using TRS_API.OpenApi;
+using TRS_API.Services;
 using TRS_Lib.Data;
 using TRS_Lib.Repositories;
 using TRS_Lib.Services;
@@ -37,6 +38,8 @@ builder.Services.AddScoped<IBrandRepository, BrandRepository>();
 builder.Services.AddScoped<IRaceRepository, RaceRepository>();
 builder.Services.AddScoped<IEquipmentRepository, EquipmentRepository>();
 builder.Services.AddScoped<IRaceResultRepository, RaceResultRepository>();
+builder.Services.AddScoped<IChallengeRepository, ChallengeRepository>();
+builder.Services.AddHostedService<ChallengeStandingsWorker>();
 builder.Services.AddSingleton<IMediaStorage>(new S3MediaStorage(S3Settings.FromConfiguration(builder.Configuration)));
 
 var jwtSettings = JwtSettings.FromConfiguration(builder.Configuration);

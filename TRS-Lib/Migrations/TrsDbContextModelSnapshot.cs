@@ -64,6 +64,327 @@ namespace TRS_Lib.Migrations
                     b.ToTable("Brands");
                 });
 
+            modelBuilder.Entity("TRS_Lib.Models.Challenge", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BestOf")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CompletedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("CompletionTarget")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("From")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ParticipantCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ParticipationPoints")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RankBasis")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("ScoringMode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int?>("Season")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("StandingsCalculatedVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("StandingsUpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("StandingsVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateOnly?>("To")
+                        .HasColumnType("date");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "DescriptionMarkdown", "TRS_Lib.Models.Challenge.DescriptionMarkdown#LocalizedText", b1 =>
+                        {
+                            b1.Property<string>("Da");
+
+                            b1.Property<string>("En");
+
+                            b1.Property<string>("Fi");
+
+                            b1.Property<string>("No");
+
+                            b1.Property<string>("Sv")
+                                .IsRequired();
+
+                            b1
+                                .ToJson("DescriptionMarkdown")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "TRS_Lib.Models.Challenge.Name#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Da");
+
+                            b1.Property<string>("En");
+
+                            b1.Property<string>("Fi");
+
+                            b1.Property<string>("No");
+
+                            b1.Property<string>("Sv")
+                                .IsRequired();
+
+                            b1
+                                .ToJson("Name")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Slug", "TRS_Lib.Models.Challenge.Slug#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Da");
+
+                            b1.Property<string>("En");
+
+                            b1.Property<string>("Fi");
+
+                            b1.Property<string>("No");
+
+                            b1.Property<string>("Sv")
+                                .IsRequired();
+
+                            b1
+                                .ToJson("Slug")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Challenges", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Challenges_From_To", "\"From\" IS NULL OR \"To\" IS NULL OR \"From\" <= \"To\"");
+
+                            t.HasCheckConstraint("CK_Challenges_Points_Settings", "\"ScoringMode\" = 'Points' OR (\"RankBasis\" IS NULL AND \"BestOf\" IS NULL AND \"ParticipationPoints\" IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.ChallengeAgeCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ChallengeId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Gender")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int?>("MaxAge")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("MinAge")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "TRS_Lib.Models.ChallengeAgeCategory.Name#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Da");
+
+                            b1.Property<string>("En");
+
+                            b1.Property<string>("Fi");
+
+                            b1.Property<string>("No");
+
+                            b1.Property<string>("Sv")
+                                .IsRequired();
+
+                            b1
+                                .ToJson("Name")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChallengeId");
+
+                    b.ToTable("ChallengeAgeCategories", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ChallengeAgeCategories_Ages", "\"MinAge\" IS NULL OR \"MaxAge\" IS NULL OR \"MinAge\" <= \"MaxAge\"");
+                        });
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.ChallengeAgeCategoryRanking", b =>
+                {
+                    b.Property<int>("ChallengeAgeCategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ParticipantId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ChallengeId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Ranking")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ChallengeAgeCategoryId", "ParticipantId");
+
+                    b.HasIndex("ChallengeAgeCategoryId", "Ranking");
+
+                    b.HasIndex("ChallengeId", "ParticipantId");
+
+                    b.ToTable("ChallengeAgeCategoryRankings");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.ChallengeElement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ChallengeId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ProvinceId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RaceDistanceId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RaceEditionId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RaceId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChallengeId");
+
+                    b.HasIndex("ProvinceId");
+
+                    b.HasIndex("RaceDistanceId");
+
+                    b.HasIndex("RaceEditionId");
+
+                    b.HasIndex("RaceId");
+
+                    b.ToTable("ChallengeElements", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ChallengeElements_One_Target", "num_nonnulls(\"RaceId\", \"RaceEditionId\", \"RaceDistanceId\", \"ProvinceId\") = 1");
+                        });
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.ChallengeParticipant", b =>
+                {
+                    b.Property<int>("ChallengeId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ParticipantId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Completed")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("CompletedAt")
+                        .HasColumnType("date");
+
+                    b.Property<int>("OverallRanking")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ResultCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ChallengeId", "ParticipantId");
+
+                    b.HasIndex("ParticipantId");
+
+                    b.HasIndex("ChallengeId", "OverallRanking");
+
+                    b.ToTable("ChallengeParticipants");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.ChallengeParticipantElement", b =>
+                {
+                    b.Property<int>("ChallengeId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ParticipantId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ChallengeElementId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Hits")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ChallengeId", "ParticipantId", "ChallengeElementId");
+
+                    b.HasIndex("ChallengeElementId");
+
+                    b.ToTable("ChallengeParticipantElements");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.ChallengePointsScaleRow", b =>
+                {
+                    b.Property<int>("ChallengeId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Rank")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ChallengeId", "Rank");
+
+                    b.ToTable("ChallengePointsScale", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ChallengePointsScale_Points_Not_Negative", "\"Points\" >= 0");
+
+                            t.HasCheckConstraint("CK_ChallengePointsScale_Rank_Positive", "\"Rank\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("TRS_Lib.Models.Country", b =>
                 {
                     b.Property<int>("Id")
@@ -1100,6 +1421,124 @@ namespace TRS_Lib.Migrations
                     b.HasDiscriminator().HasValue("Trip");
                 });
 
+            modelBuilder.Entity("TRS_Lib.Models.ChallengeAgeCategory", b =>
+                {
+                    b.HasOne("TRS_Lib.Models.Challenge", "Challenge")
+                        .WithMany("AgeCategories")
+                        .HasForeignKey("ChallengeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Challenge");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.ChallengeAgeCategoryRanking", b =>
+                {
+                    b.HasOne("TRS_Lib.Models.ChallengeAgeCategory", "ChallengeAgeCategory")
+                        .WithMany()
+                        .HasForeignKey("ChallengeAgeCategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TRS_Lib.Models.ChallengeParticipant", "ChallengeParticipant")
+                        .WithMany("AgeCategoryRankings")
+                        .HasForeignKey("ChallengeId", "ParticipantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChallengeAgeCategory");
+
+                    b.Navigation("ChallengeParticipant");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.ChallengeElement", b =>
+                {
+                    b.HasOne("TRS_Lib.Models.Challenge", "Challenge")
+                        .WithMany("Elements")
+                        .HasForeignKey("ChallengeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TRS_Lib.Models.Province", "Province")
+                        .WithMany()
+                        .HasForeignKey("ProvinceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("TRS_Lib.Models.RaceDistance", "RaceDistance")
+                        .WithMany()
+                        .HasForeignKey("RaceDistanceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("TRS_Lib.Models.RaceEdition", "RaceEdition")
+                        .WithMany()
+                        .HasForeignKey("RaceEditionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("TRS_Lib.Models.Race", "Race")
+                        .WithMany()
+                        .HasForeignKey("RaceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Challenge");
+
+                    b.Navigation("Province");
+
+                    b.Navigation("Race");
+
+                    b.Navigation("RaceDistance");
+
+                    b.Navigation("RaceEdition");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.ChallengeParticipant", b =>
+                {
+                    b.HasOne("TRS_Lib.Models.Challenge", "Challenge")
+                        .WithMany()
+                        .HasForeignKey("ChallengeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TRS_Lib.Models.Participant", "Participant")
+                        .WithMany()
+                        .HasForeignKey("ParticipantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Challenge");
+
+                    b.Navigation("Participant");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.ChallengeParticipantElement", b =>
+                {
+                    b.HasOne("TRS_Lib.Models.ChallengeElement", "ChallengeElement")
+                        .WithMany()
+                        .HasForeignKey("ChallengeElementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TRS_Lib.Models.ChallengeParticipant", "ChallengeParticipant")
+                        .WithMany("Elements")
+                        .HasForeignKey("ChallengeId", "ParticipantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChallengeElement");
+
+                    b.Navigation("ChallengeParticipant");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.ChallengePointsScaleRow", b =>
+                {
+                    b.HasOne("TRS_Lib.Models.Challenge", "Challenge")
+                        .WithMany("PointsScale")
+                        .HasForeignKey("ChallengeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Challenge");
+                });
+
             modelBuilder.Entity("TRS_Lib.Models.Equipment", b =>
                 {
                     b.HasOne("TRS_Lib.Models.Brand", "Brand")
@@ -1374,6 +1813,22 @@ namespace TRS_Lib.Migrations
                         .IsRequired();
 
                     b.Navigation("Race");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.Challenge", b =>
+                {
+                    b.Navigation("AgeCategories");
+
+                    b.Navigation("Elements");
+
+                    b.Navigation("PointsScale");
+                });
+
+            modelBuilder.Entity("TRS_Lib.Models.ChallengeParticipant", b =>
+                {
+                    b.Navigation("AgeCategoryRankings");
+
+                    b.Navigation("Elements");
                 });
 
             modelBuilder.Entity("TRS_Lib.Models.Municipality", b =>

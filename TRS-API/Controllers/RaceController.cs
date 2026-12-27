@@ -12,7 +12,7 @@ namespace TRS_API.Controllers;
 [Route("[controller]")]
 [Produces("application/json")]
 [Tags("Races")]
-public class RaceController(IRaceRepository races) : ControllerBase
+public class RaceController(IRaceRepository races, IChallengeRepository challenges) : ControllerBase
 {
     /// <summary>Lists races.</summary>
     /// <remarks>A race's editions are listed by GET /event?raceId=.</remarks>
@@ -73,7 +73,7 @@ public class RaceController(IRaceRepository races) : ControllerBase
     /// <param name="id">The race's id.</param>
     /// <response code="204">The race was deleted.</response>
     /// <response code="404">The race does not exist.</response>
-    /// <response code="409">The race has editions.</response>
+    /// <response code="409">The race has editions, or is part of a challenge.</response>
     [HttpDelete("{id:int}")]
     [Authorize(Policy = Policies.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -84,6 +84,10 @@ public class RaceController(IRaceRepository races) : ControllerBase
         if (await races.HasEditionsAsync(id, cancellationToken))
         {
             return Problem(statusCode: StatusCodes.Status409Conflict, title: "The race has editions.");
+        }
+        if (await challenges.UsesRaceAsync(id, cancellationToken))
+        {
+            return Problem(statusCode: StatusCodes.Status409Conflict, title: "The race is part of a challenge.");
         }
 
         return await races.DeleteAsync(id, cancellationToken) ? NoContent() : NotFound();

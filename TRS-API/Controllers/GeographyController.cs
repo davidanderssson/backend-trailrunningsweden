@@ -13,7 +13,7 @@ namespace TRS_API.Controllers;
 [Route("[controller]")]
 [Produces("application/json")]
 [Tags("Geography")]
-public class GeographyController(IGeographyRepository geography) : ControllerBase
+public class GeographyController(IGeographyRepository geography, IChallengeRepository challenges) : ControllerBase
 {
     // Countries
 
@@ -249,7 +249,7 @@ public class GeographyController(IGeographyRepository geography) : ControllerBas
     /// <param name="id">The province's id.</param>
     /// <response code="204">The province was deleted.</response>
     /// <response code="404">The province does not exist.</response>
-    /// <response code="409">The province still has municipalities.</response>
+    /// <response code="409">The province still has municipalities, or is part of a challenge.</response>
     [HttpDelete("provinces/{id:int}")]
     [Authorize(Policy = Policies.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -260,6 +260,10 @@ public class GeographyController(IGeographyRepository geography) : ControllerBas
         if (await geography.ProvinceHasMunicipalitiesAsync(id, cancellationToken))
         {
             return Problem(statusCode: StatusCodes.Status409Conflict, title: "The province still has municipalities.");
+        }
+        if (await challenges.UsesProvinceAsync(id, cancellationToken))
+        {
+            return Problem(statusCode: StatusCodes.Status409Conflict, title: "The province is part of a challenge.");
         }
 
         return await geography.DeleteProvinceAsync(id, cancellationToken) ? NoContent() : NotFound();

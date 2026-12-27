@@ -31,6 +31,20 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
     public DbSet<RaceDistanceShoe> RaceDistanceShoes => Set<RaceDistanceShoe>();
     public DbSet<RaceResult> RaceResults => Set<RaceResult>();
     public DbSet<Participant> Participants => Set<Participant>();
+    public DbSet<Challenge> Challenges => Set<Challenge>();
+    public DbSet<ChallengeElement> ChallengeElements => Set<ChallengeElement>();
+    public DbSet<ChallengePointsScaleRow> ChallengePointsScale => Set<ChallengePointsScaleRow>();
+    public DbSet<ChallengeAgeCategory> ChallengeAgeCategories => Set<ChallengeAgeCategory>();
+    public DbSet<ChallengeParticipant> ChallengeParticipants => Set<ChallengeParticipant>();
+    public DbSet<ChallengeParticipantElement> ChallengeParticipantElements => Set<ChallengeParticipantElement>();
+    public DbSet<ChallengeAgeCategoryRanking> ChallengeAgeCategoryRankings => Set<ChallengeAgeCategoryRanking>();
+
+    // Makes every challenge's standings stale, so the background job calculates them again. Called after (or in the
+    // same transaction as) anything that can change standings: results, race editions and their distances.
+    public Task MarkChallengeStandingsStaleAsync(CancellationToken cancellationToken = default)
+    {
+        return Challenges.ExecuteUpdateAsync(s => s.SetProperty(c => c.StandingsVersion, c => c.StandingsVersion + 1), cancellationToken);
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -358,6 +372,93 @@ public class TrsDbContext(DbContextOptions<TrsDbContext> options) : DbContext(op
             participant.HasIndex(p => new { p.NormalizedLastName, p.NormalizedFirstName, p.Birthdate })
                 .IsUnique()
                 .HasDatabaseName("IX_Participants_NormalizedNames_Birthdate");
+        });
+
+        // The slugs' unique indexes (one per language, on the jsonb values) are created in the AddChallenges migration
+        modelBuilder.Entity<Challenge>(challenge =>
+        {
+            challenge.ToTable("Challenges", table =>
+            {
+                table.HasCheckConstraint("CK_Challenges_From_To", "\"From\" IS NULL OR \"To\" IS NULL OR \"From\" <= \"To\"");
+                table.HasCheckConstraint("CK_Challenges_Points_Settings",
+                    "\"ScoringMode\" = 'Points' OR (\"RankBasis\" IS NULL AND \"BestOf\" IS NULL AND \"ParticipationPoints\" IS NULL)");
+            });
+            challenge.HasKey(c => c.Id);
+            challenge.ComplexProperty(c => c.Name, text => text.ToJson());
+            challenge.ComplexProperty(c => c.Slug, text => text.ToJson());
+            challenge.ComplexProperty(c => c.DescriptionMarkdown, text => text.ToJson());
+            challenge.Property(c => c.Status).HasConversion<string>().HasMaxLength(20);
+            challenge.Property(c => c.ScoringMode).HasConversion<string>().HasMaxLength(20);
+            challenge.Property(c => c.RankBasis).HasConversion<string>().HasMaxLength(20);
+        });
+
+        // Exactly one target per element. Races, editions, distances and provinces used by a challenge can't be deleted.
+        modelBuilder.Entity<ChallengeElement>(element =>
+        {
+            element.ToTable("ChallengeElements", table => table.HasCheckConstraint("CK_ChallengeElements_One_Target",
+                "num_nonnulls(\"RaceId\", \"RaceEditionId\", \"RaceDistanceId\", \"ProvinceId\") = 1"));
+            element.HasKey(e => e.Id);
+            element.HasOne(e => e.Challenge).WithMany(c => c.Elements).HasForeignKey(e => e.ChallengeId).OnDelete(DeleteBehavior.Cascade);
+            element.HasOne(e => e.Race).WithMany().HasForeignKey(e => e.RaceId).OnDelete(DeleteBehavior.Restrict);
+            element.HasOne(e => e.RaceEdition).WithMany().HasForeignKey(e => e.RaceEditionId).OnDelete(DeleteBehavior.Restrict);
+            element.HasOne(e => e.RaceDistance).WithMany().HasForeignKey(e => e.RaceDistanceId).OnDelete(DeleteBehavior.Restrict);
+            element.HasOne(e => e.Province).WithMany().HasForeignKey(e => e.ProvinceId).OnDelete(DeleteBehavior.Restrict);
+            element.HasIndex(e => e.ChallengeId);
+            element.HasIndex(e => e.RaceId);
+            element.HasIndex(e => e.RaceEditionId);
+            element.HasIndex(e => e.RaceDistanceId);
+            element.HasIndex(e => e.ProvinceId);
+        });
+
+        modelBuilder.Entity<ChallengePointsScaleRow>(row =>
+        {
+            row.ToTable("ChallengePointsScale", table =>
+            {
+                table.HasCheckConstraint("CK_ChallengePointsScale_Rank_Positive", "\"Rank\" > 0");
+                table.HasCheckConstraint("CK_ChallengePointsScale_Points_Not_Negative", "\"Points\" >= 0");
+            });
+            row.HasKey(r => new { r.ChallengeId, r.Rank });
+            row.HasOne(r => r.Challenge).WithMany(c => c.PointsScale).HasForeignKey(r => r.ChallengeId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ChallengeAgeCategory>(category =>
+        {
+            category.ToTable("ChallengeAgeCategories", table => table.HasCheckConstraint("CK_ChallengeAgeCategories_Ages",
+                "\"MinAge\" IS NULL OR \"MaxAge\" IS NULL OR \"MinAge\" <= \"MaxAge\""));
+            category.HasKey(c => c.Id);
+            category.HasOne(c => c.Challenge).WithMany(c => c.AgeCategories).HasForeignKey(c => c.ChallengeId).OnDelete(DeleteBehavior.Cascade);
+            category.HasIndex(c => c.ChallengeId);
+            category.ComplexProperty(c => c.Name, text => text.ToJson());
+            category.Property(c => c.Gender).HasConversion<string>().HasMaxLength(20);
+        });
+
+        // The standings: removed together with the challenge or the participant, and replaced on every calculation
+        modelBuilder.Entity<ChallengeParticipant>(standing =>
+        {
+            standing.HasKey(s => new { s.ChallengeId, s.ParticipantId });
+            standing.HasOne(s => s.Challenge).WithMany().HasForeignKey(s => s.ChallengeId).OnDelete(DeleteBehavior.Cascade);
+            standing.HasOne(s => s.Participant).WithMany().HasForeignKey(s => s.ParticipantId).OnDelete(DeleteBehavior.Cascade);
+            standing.HasIndex(s => s.ParticipantId);
+            standing.HasIndex(s => new { s.ChallengeId, s.OverallRanking });
+        });
+
+        modelBuilder.Entity<ChallengeParticipantElement>(progress =>
+        {
+            progress.HasKey(p => new { p.ChallengeId, p.ParticipantId, p.ChallengeElementId });
+            progress.HasOne(p => p.ChallengeParticipant).WithMany(s => s.Elements)
+                .HasForeignKey(p => new { p.ChallengeId, p.ParticipantId }).OnDelete(DeleteBehavior.Cascade);
+            progress.HasOne(p => p.ChallengeElement).WithMany().HasForeignKey(p => p.ChallengeElementId).OnDelete(DeleteBehavior.Cascade);
+            progress.HasIndex(p => p.ChallengeElementId);
+        });
+
+        modelBuilder.Entity<ChallengeAgeCategoryRanking>(ranking =>
+        {
+            ranking.HasKey(r => new { r.ChallengeAgeCategoryId, r.ParticipantId });
+            ranking.HasOne(r => r.ChallengeAgeCategory).WithMany().HasForeignKey(r => r.ChallengeAgeCategoryId).OnDelete(DeleteBehavior.Cascade);
+            ranking.HasOne(r => r.ChallengeParticipant).WithMany(s => s.AgeCategoryRankings)
+                .HasForeignKey(r => new { r.ChallengeId, r.ParticipantId }).OnDelete(DeleteBehavior.Cascade);
+            ranking.HasIndex(r => new { r.ChallengeAgeCategoryId, r.Ranking });
+            ranking.HasIndex(r => new { r.ChallengeId, r.ParticipantId });
         });
 
         modelBuilder.Entity<Surface>(surface =>

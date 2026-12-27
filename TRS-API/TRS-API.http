@@ -409,3 +409,68 @@ Content-Type: application/json
     "club": "Kramfors IK"
   }
 ]
+
+### Challenges (reading needs only the API key)
+GET {{TRS_API_HostAddress}}/challenge
+X-API-KEY: {{ApiKey}}
+
+### A challenge's leaderboard, optionally for one age category, paged
+GET {{TRS_API_HostAddress}}/challenge/1/leaderboard?ageCategoryId=3&skip=0&take=100
+X-API-KEY: {{ApiKey}}
+
+### A participant's progress in a challenge
+GET {{TRS_API_HostAddress}}/challenge/1/participants/42
+X-API-KEY: {{ApiKey}}
+
+### Create a rounds challenge: do four races, as many times as possible (admins only)
+POST {{TRS_API_HostAddress}}/challenge
+X-API-KEY: {{ApiKey}}
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "name": { "sv": "Fyra lopp", "en": "Four races" },
+  "slug": { "sv": "fyra-lopp", "en": "four-races" },
+  "status": "Published",
+  "scoringMode": "Rounds",
+  "elements": [{ "raceId": 1 }, { "raceId": 2 }, { "raceId": 3 }, { "raceId": 4 }]
+}
+
+### Create a points challenge with age categories (admins only)
+POST {{TRS_API_HostAddress}}/challenge
+X-API-KEY: {{ApiKey}}
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "name": { "sv": "Fjällcupen 2027" },
+  "slug": { "sv": "fjallcupen-2027" },
+  "status": "Published",
+  "scoringMode": "Points",
+  "rankBasis": "AgeCategory",
+  "bestOf": 3,
+  "participationPoints": 10,
+  "season": 2027,
+  "from": "2027-01-01",
+  "to": "2027-12-31",
+  "elements": [{ "raceDistanceId": 5 }, { "raceDistanceId": 6 }, { "raceDistanceId": 7 }],
+  "pointsScale": [{ "rank": 1, "points": 100 }, { "rank": 2, "points": 80 }, { "rank": 3, "points": 60 }],
+  "ageCategories": [
+    { "name": { "sv": "Damer", "en": "Women" }, "gender": "Female" },
+    { "name": { "sv": "K40" }, "gender": "Female", "minAge": 40, "maxAge": 44 }
+  ]
+}
+
+### Create a province challenge: one point per province (admins only)
+POST {{TRS_API_HostAddress}}/challenge
+X-API-KEY: {{ApiKey}}
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "name": { "sv": "Landskapsutmaningen" },
+  "slug": { "sv": "landskapsutmaningen" },
+  "status": "Published",
+  "scoringMode": "Collect",
+  "elements": [{ "provinceId": 1 }, { "provinceId": 2 }, { "provinceId": 3 }]
+}

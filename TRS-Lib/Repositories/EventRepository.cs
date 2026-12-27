@@ -148,9 +148,15 @@ public class EventRepository(TrsDbContext db) : IEventRepository
         return CreateAsync(new RaceEdition { Name = input.Name.ToModel(), Slug = input.Slug.ToModel() }, input, location, ApplyRaceEdition, cancellationToken);
     }
 
-    public Task<bool> UpdateRaceEditionAsync(int id, RaceEditionInputDto input, EventLocation location, CancellationToken cancellationToken = default)
+    public async Task<bool> UpdateRaceEditionAsync(int id, RaceEditionInputDto input, EventLocation location, CancellationToken cancellationToken = default)
     {
-        return UpdateAsync(db.RaceEditions.Include(r => r.Distances).ThenInclude(d => d.Shoes).Include(r => r.CategoryLinks), id, input, location, ApplyRaceEdition, cancellationToken);
+        var updated = await UpdateAsync(db.RaceEditions.Include(r => r.Distances).ThenInclude(d => d.Shoes).Include(r => r.CategoryLinks), id, input, location, ApplyRaceEdition, cancellationToken);
+        if (updated)
+        {
+            // Its race, province, date or status may have changed, which challenges count by
+            await db.MarkChallengeStandingsStaleAsync(cancellationToken);
+        }
+        return updated;
     }
 
     public Task<EventDto> CreateTripAsync(TripInputDto input, EventLocation location, CancellationToken cancellationToken = default)
@@ -165,7 +171,13 @@ public class EventRepository(TrsDbContext db) : IEventRepository
 
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        return await db.Events.Where(e => e.Id == id).ExecuteDeleteAsync(cancellationToken) > 0;
+        if (await db.Events.Where(e => e.Id == id).ExecuteDeleteAsync(cancellationToken) == 0)
+        {
+            return false;
+        }
+        // A race edition's results are deleted with it
+        await db.MarkChallengeStandingsStaleAsync(cancellationToken);
+        return true;
     }
 
     private async Task<EventDto> CreateAsync<TEvent, TInput>(
